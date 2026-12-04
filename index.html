@@ -800,7 +800,7 @@ function homeHTML(){
   var wc=P.worship.filter(function(w){return w.status==="confirmed"}).length;
   h+='<p class="rstat-n"><span>찬양팀 확정 '+wc+'/'+P.worship.length+'</span><span>라인업 완성 '+P.all.songs.filter(songDone).length+'/'+P.all.songs.length+'곡</span><span>기도 신청 '+prayerActive().length+'/'+P.prayer.max+'</span></p></section>';
   h+=secWorship()+secWord()+secPrayer()+secAll()+secStaff();
-  h+='<footer class="rfoot"><button class="rlink" data-act="policy">참여 정책 보기</button><a class="rlink" href="https://claude.ai/artifact/YHCzzXojeECXeCaS5GadTF" target="_blank" rel="noopener">함께하는 분들께</a>'+(safeUrl(S.groupLink)?'<a class="rlink" href="'+esc(safeUrl(S.groupLink))+'" target="_blank" rel="noopener">단체방 가입</a>':'')+'</footer></div>';
+  h+='<footer class="rfoot"><button class="rlink" data-act="policy">참여 정책 보기</button><a class="rlink" href="https://claude.ai/artifact/YHCzzXojeECXeCaS5GadTF" target="_blank" rel="noopener">워십플러스 안내 공문</a>'+(safeUrl(S.groupLink)?'<a class="rlink" href="'+esc(safeUrl(S.groupLink))+'" target="_blank" rel="noopener">단체방 가입</a>':'')+'</footer></div>';
   h+='<p class="sample">시안용 샘플 데이터입니다. 입력한 내용은 이 기기에만 저장됩니다.</p>';
   return h;
 }
