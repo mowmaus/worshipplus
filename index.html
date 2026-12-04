@@ -476,6 +476,7 @@ if(!S.sched)S.sched=defaultSched();
 if(typeof S.code!=="string")S.code="1205";
 if(typeof S.auto!=="boolean")S.auto=false;
 if(!S.lang)S.lang="ko";
+S.role="member";
 if(!S.freq)S.freq="monthly";
 if(!S.venue)S.venue={name:"",address:"",mapUrl:"",note:""};
 if(typeof S.appUrl!=="string")S.appUrl="";
@@ -1542,6 +1543,8 @@ function render(){
   trDOM($("app"));trDOM($("nav"));
 }
 
+var ADMIN_PW="0000";
+function adminLockSheet(){openSheet(sheetHead("관리자 확인","관리자 비밀번호를 입력해 주세요.")+'<label for="ad-pw">비밀번호</label><input type="password" id="ad-pw" inputmode="numeric" autocomplete="off">'+errBtn("확인",'data-act="adminunlock"'))}
 function openSheet(html){$("sheetBody").innerHTML=html;trDOM($("sheetBody"));$("sheet").classList.add("show");$("scrim").classList.add("show")}
 function closeSheet(){$("sheet").classList.remove("show");$("scrim").classList.remove("show")}
 
@@ -1857,6 +1860,7 @@ function act(n,d){
   case "delmonth":S.supp.months=S.supp.months.filter(function(m){return m.id!==d.a});save();render();toast("삭제했습니다.");return;
   case "savebank":var spb={bank:$("sp-bank").value.trim(),name:$("sp-bname").value.trim(),bsb:$("sp-bsb").value.trim(),acc:$("sp-acc").value.trim(),desc:$("sp-desc").value.trim()};if(!spb.bank||!spb.name||!spb.bsb||!spb.acc){toast("은행 계좌 이름과 BSB, 계좌번호를 입력해 주세요.");return}S.supp.bank=spb;save();render();toast("저장했습니다.");return;
   case "copyfield":var cb=S.supp.bank;copyText(d.a==="all"?bankLines():(cb[d.a]||""));return;
+  case "adminunlock":if($("ad-pw").value!==ADMIN_PW){$("x-err").textContent="비밀번호가 맞지 않습니다.";return}S.role="admin";save();closeSheet();render();toast("관리자 모드입니다.");return;
   case "copysrc":var cs=document.documentElement.cloneNode(true);["app","nav","sheetBody","toast"].forEach(function(i){var e=cs.querySelector("#"+i);if(e)e.innerHTML=""});["scrim","sheet","toast"].forEach(function(i){var e=cs.querySelector("#"+i);if(e)e.className=i==="toast"?"toast":i});cs.removeAttribute("data-theme");copyText("<!DOCTYPE html>\n"+cs.outerHTML);return;
   case "annrehearsal":pushAnn(MSG.rehearsal());save();render();toast("리허설 안내 문구를 만들었습니다. 아래 공지 문구에서 복사하세요.");return;
   case "snscopy":var sp=snsPosts().find(function(x){return x.id===d.a});if(sp)copyText(d.b==="ig"?igText(sp):fbText(sp));return;
@@ -1882,7 +1886,7 @@ document.addEventListener("click",function(e){
   var d=el.dataset;
   if(d.tab){S.tab=d.tab;save();render();window.scrollTo(0,0)}
   else if(d.lang){S.lang=d.lang;save();closeSheet();render()}
-  else if(d.role){S.role=d.role;if(S.role!=="admin"&&S.tab==="admin")S.tab="home";save();render()}
+  else if(d.role){if(d.role==="admin"&&S.role!=="admin"){adminLockSheet();return}S.role=d.role;if(S.role!=="admin"&&S.tab==="admin")S.tab="home";save();render()}
   else if(d.close){closeSheet()}
   else if(d.cat){S.boardCat=d.cat;S.openPost=null;save();render()}
   else if(d.newpost){postSheet()}
