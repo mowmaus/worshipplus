@@ -1551,8 +1551,8 @@ function render(){
 }
 
 /* ===== 구글 시트 기록 (Apps Script) ===== */
-var LOG_URL="";            /* ← 설치방법.md 5단계의 웹앱 주소를 여기에 붙여 넣습니다 */
-var LOG_TOKEN="CHANGE-ME-TOKEN"; /* ← Code.gs 의 TOKEN 과 같은 값 */
+var LOG_URL="https://script.google.com/macros/s/AKfycbzSgc-WcqY-KJ1ZcWM0KOSkKGMbyj0s3ODQGAdOdhz-rRqbWfJVqapyZnUsOT-9najyVg/exec";            /* ← 설치방법.md 5단계의 웹앱 주소를 여기에 붙여 넣습니다 */
+var LOG_TOKEN="wp7Kq2mXr9TbL4vNs8Zc3Hd"; /* ← Code.gs 의 TOKEN 과 같은 값 */
 function remoteOrd(phone,id,cb){
   if(!LOG_URL){cb(0);return}
   var done=false,fin=function(n){if(done)return;done=true;cb(n)};
