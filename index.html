@@ -202,6 +202,7 @@ input[type=tel]{width:100%;font:inherit;color:var(--ink);background:var(--bg);bo
 .reg-b{position:relative;color:var(--blue)}
 .reg-p{position:absolute;left:0;top:0;color:var(--pink);mix-blend-mode:multiply;transform:translate(4px,3px);animation:reg 1.1s cubic-bezier(.2,.7,.2,1) .15s both}
 .reg2 .reg-b{color:var(--pink)}
+:lang(en) .rhero:not(.small) .reg{display:inline-block;margin-right:.18em;vertical-align:baseline}
 .reg2 .reg-p{color:var(--blue)}
 @keyframes reg{from{transform:translate(16px,10px);opacity:0}to{transform:translate(4px,3px);opacity:1}}
 .rh-when{position:relative;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;margin-top:22px}
@@ -625,7 +626,35 @@ function header(){
 /* ===== 노티스보드 ===== */
 function digits(p){return String(p||"").replace(/[^\d]/g,"")}
 function validPhone(p){var d=digits(p);return d.length>=8&&d.length<=15}
-function initial(n){return String(n||"?").trim().charAt(0)||"?"}
+/* 로마자 이름 (영문 화면용) */
+var RL=["g","kk","n","d","tt","r","m","b","pp","s","ss","","j","jj","ch","k","t","p","h"];
+var RV=["a","ae","ya","yae","eo","e","yeo","ye","o","wa","wae","oe","yo","u","wo","we","wi","yu","eu","ui","i"];
+var RT=["","k","k","k","n","n","n","t","l","k","m","p","l","l","p","l","m","p","p","t","t","ng","t","t","k","t","p","t"];
+var RLI={1:"g",2:"kk",4:"n",7:"d",8:"r",16:"m",17:"b",19:"s",20:"ss",22:"j",23:"ch",24:"k",25:"t",26:"p"};
+var SUR={"김":"Kim","이":"Lee","박":"Park","최":"Choi","정":"Jung","강":"Kang","조":"Cho","윤":"Yoon","장":"Jang","임":"Lim","한":"Han","오":"Oh","서":"Seo","신":"Shin","권":"Kwon","황":"Hwang","안":"Ahn","송":"Song","류":"Ryu","전":"Jeon","홍":"Hong","고":"Ko","문":"Moon","양":"Yang","손":"Son","배":"Bae","백":"Baek","허":"Heo","유":"Yu","남":"Nam","심":"Shim","노":"Noh","하":"Ha","곽":"Kwak","성":"Sung","차":"Cha","주":"Joo","우":"Woo","구":"Koo","민":"Min","나":"Na","진":"Jin","지":"Ji","엄":"Eom","채":"Chae","원":"Won","천":"Chun","방":"Bang","공":"Kong","현":"Hyun","함":"Ham","변":"Byun","염":"Yeom","여":"Yeo","추":"Choo","도":"Do","소":"So","석":"Seok","선":"Sun","설":"Seol","마":"Ma","길":"Gil","연":"Yeon","위":"Wi","표":"Pyo","명":"Myung","기":"Ki","반":"Ban","왕":"Wang","금":"Keum","옥":"Ok","육":"Yook","인":"In","맹":"Maeng","제":"Je","모":"Mo","탁":"Tak","국":"Kook","어":"Eo","은":"Eun","편":"Pyeon","용":"Yong","예":"Ye","봉":"Bong","남궁":"Namgung","선우":"Sunwoo","황보":"Hwangbo","제갈":"Jegal","독고":"Dokgo"};
+var TITLES={"목사":"Pastor","전도사":"Evangelist","장로":"Elder","집사":"Deacon","권사":"Kwonsa","선교사":"Missionary","사모":"Mrs.","형제":"Brother","자매":"Sister"};
+
+function hg(c){return c>=0xAC00&&c<=0xD7A3}
+function sylls(str,assim){
+  var a=[];for(var i=0;i<str.length;i++){var c=str.charCodeAt(i);if(hg(c)){var n=c-0xAC00;a.push({l:Math.floor(n/588),v:Math.floor(n%588/28),t:n%28,h:1})}else a.push({x:str[i]})}
+  if(assim)for(i=0;i<a.length-1;i++){var p=a[i],q=a[i+1];if(!p.h||!q.h)continue;
+    if(q.l===11&&RLI[p.t]!==undefined){q.lead=RLI[p.t];p.t=0}
+    else if(q.l===11&&p.t===27){p.t=0}
+    else if((q.l===2||q.l===6)&&(RT[p.t]==="k"||RT[p.t]==="t"||RT[p.t]==="p")){p.ass={k:"ng",t:"n",p:"m"}[RT[p.t]]}}
+  return a.map(function(s){if(!s.h)return s.x;var L=s.lead!==undefined?s.lead:RL[s.l];return L+RV[s.v]+(s.ass||RT[s.t])}).join("");
+}
+function cap(w){return w?w.charAt(0).toUpperCase()+w.slice(1):w}
+function romName(s){
+  var title="";var m=/\s*(목사|전도사|장로|집사|권사|선교사|사모|형제|자매)$/.exec(s);if(m){title=TITLES[m[1]];s=s.slice(0,m.index)}
+  s=s.trim();var sur="",given=s;
+  if(s.length>2&&SUR[s.slice(0,2)]){sur=SUR[s.slice(0,2)];given=s.slice(2)}else if(s.length>1&&SUR[s[0]]){sur=SUR[s[0]];given=s.slice(1)}
+  var gg=given.replace(/[가-힣]+/g,function(h){return cap(h.split("").map(function(c){return sylls(c,false)}).join("-"))});
+  var out=(sur?(gg?gg+" "+sur:sur):gg);
+  return (title?title+" ":"")+out;
+}
+
+function rn(n){n=String(n==null?"":n);return S.lang==="en"&&/[가-힣]/.test(n)?romName(n):n}
+function initial(n){var t=rn(String(n||"?").trim()).split(/\s+/);return (t[t.length-1]||"?").charAt(0).toUpperCase()||"?"}
 function partLabel(p){return p==="기타 악기"?"그 외 악기":p}
 function roleTitle(r,other){return (r==="기타 악기"&&other)?other:(PART_TITLE[r]||r)}
 function allSongById(id){return S.prog.all.songs.find(function(x){return x.id===id})}
@@ -664,7 +693,7 @@ function bandHTML(b){
 }
 function songCasts(sg){
   var c=confSigs(sg).sort(byAt);if(!c.length)return"";
-  return '<div class="rbill">'+c.map(function(x,i){return castCard(roleTitle(x.part,x.other),dn(x),dorg(x),x.note,ordBadge(x.id,isNew(x)),x.part)}).join("")+'</div>';
+  return '<div class="rbill">'+c.map(function(x,i){return castCard(roleTitle(x.part,x.other),rn(dn(x)),dorg(x),x.note,ordBadge(x.id,isNew(x)),x.part)}).join("")+'</div>';
 }
 function slotPills(sg){
   var h="";
@@ -719,7 +748,7 @@ function secPrayer(){
     var q=ac[i];
     if(!q)h+=canApply()?'<button class="rq open" data-act="prayerapply">+ 함께 기도할 제목</button>':'<div class="rq open">비어 있음</div>';
     else if(q.status==="pending")h+='<div class="rq pend">기도 신청 접수<br><small>확정 대기</small></div>';
-    else h+='<div class="rq done"><small>'+(q.anon?'익명':esc(dn(q)))+'</small><br>'+esc(q.text)+'</div>';
+    else h+='<div class="rq done"><small>'+(q.anon?'익명':esc(rn(dn(q))))+'</small><br>'+esc(q.text)+'</div>';
   }
   h+='</div>';
   if(R.next.length)h+='<p class="rs-hype">'+cyNext()+' 기도 신청 대기 '+R.next.length+'건</p>';
@@ -749,9 +778,9 @@ function secAll(){
 function confirmedStaff(){return S.staff.apps.filter(function(a){return a.status==="active"&&a.stage===3})}
 function crowdList(){
   var P=S.prog,L=[];
-  P.worship.forEach(function(w){if(w.band&&w.band.status==="confirmed")w.band.members.forEach(function(m){L.push(dn(m))})});
-  P.all.songs.forEach(function(sg){if(sg.band&&sg.band.status==="confirmed")sg.band.members.forEach(function(m){L.push(dn(m))});else confSigs(sg).forEach(function(x){L.push(dn(x))})});
-  confirmedStaff().forEach(function(a){L.push(dn(a))});
+  P.worship.forEach(function(w){if(w.band&&w.band.status==="confirmed")w.band.members.forEach(function(m){L.push(rn(dn(m)))})});
+  P.all.songs.forEach(function(sg){if(sg.band&&sg.band.status==="confirmed")sg.band.members.forEach(function(m){L.push(rn(dn(m)))});else confSigs(sg).forEach(function(x){L.push(rn(dn(x)))})});
+  confirmedStaff().forEach(function(a){L.push(rn(dn(a)))});
   return L.filter(function(n,i){return L.indexOf(n)===i});
 }
 function venueCard(){
@@ -780,7 +809,7 @@ function secStaff(){
     var cast="",slots="";
     T.roles.filter(function(r){return r.group===g}).forEach(function(r){
       var cf=staffConfirmed(r.id).sort(byAt);
-      cf.forEach(function(c){cast+=castCard(r.name,dn(c),dorg(c),"",isNew(c)?"새로 합류":"")});
+      cf.forEach(function(c){cast+=castCard(r.name,rn(dn(c)),dorg(c),"",isNew(c)?"새로 합류":"")});
       var pn=Math.min(staffProcess(r.id).length,Math.max(0,r.seats-cf.length)),free=Math.max(0,r.seats-cf.length-pn);
       for(var i=0;i<pn;i++)slots+='<div class="rslot pend"><span class="rs-l">'+esc(r.name)+'</span><span class="rs-a">지원 진행 중</span></div>';
       for(var j=0;j<free;j++)if(r.open)slots+='<button class="rslot" data-act="staffapply" data-a="'+r.id+'"><span class="rs-l">'+esc(r.name)+'</span><span class="rs-a">+ 합류하기</span></button>';
@@ -795,7 +824,7 @@ function homeHTML(){
   var cl=crowdList(),g=S.guests||[];
   var h=header()+'<div class="board" role="region" aria-label="노티스보드">';
   h+='<header class="rhero"><span class="rh-sun" aria-hidden="true"></span><p class="rh-tag">'+esc(fq().ko)+' 모임</p>';
-  h+='<h1 class="rh-title"><span class="reg"><span class="reg-b">워십</span><span class="reg-p" aria-hidden="true">워십</span></span><span class="reg reg2"><span class="reg-b">플러스</span><span class="reg-p" aria-hidden="true">플러스</span></span></h1>';
+  h+='<h1 class="rh-title"><span class="reg"><span class="reg-b">'+L("워십","Worship")+'</span><span class="reg-p" aria-hidden="true">'+L("워십","Worship")+'</span></span><span class="reg reg2"><span class="reg-b">'+L("플러스","+")+'</span><span class="reg-p" aria-hidden="true">'+L("플러스","+")+'</span></span></h1>';
   h+='<div class="rh-when"><p class="rh-date">'+esc(fmtD(ev))+'</p><p class="rh-time">'+esc(fmtTime(ev))+'</p>'+(dl?'<span class="rh-dday">'+dl+'</span>':'')+'</div>';
   h+='<div class="rh-people">'+(cl.length?'<span class="rh-faces" aria-hidden="true">'+cl.slice(0,6).map(function(n){return '<span>'+esc(initial(n))+'</span>'}).join("")+'</span>':'')+'<p>연주자와 스태프 '+cl.length+'명, 회중 '+g.length+'명이 함께 준비하고 있어요.</p></div></header>';
   h+=venueCard()+guestBox();
@@ -833,7 +862,7 @@ function roleTile(r){
   var h='<article class="rsong '+cls+'"><div class="rs-top"><div class="rs-tt"><h3 class="rs-title">'+esc(r.name)+'</h3><p class="rs-meta"><span>'+conf.length+'/'+r.seats+'명 확정</span><span>'+(full?'확정':r.open?'모집 중':'모집 마감')+'</span></p></div>'+(full?stamp("확정"):'')+'</div>';
   h+='<p class="rs-hype">'+esc(r.desc)+'</p>';
   if(r.need)h+='<p class="rs-need">적합한 분 · '+esc(r.need)+'</p>';
-  if(conf.length)h+='<div class="rbill">'+conf.map(function(c){return castCard(r.name,dn(c),dorg(c),"",isNew(c)?"새로 합류":"")}).join("")+'</div>';
+  if(conf.length)h+='<div class="rbill">'+conf.map(function(c){return castCard(r.name,rn(dn(c)),dorg(c),"",isNew(c)?"새로 합류":"")}).join("")+'</div>';
   var s="",pn=Math.max(0,Math.min(proc,r.seats-conf.length)),free=Math.max(0,r.seats-conf.length-pn);
   for(var i=0;i<pn;i++)s+='<div class="rslot pend"><span class="rs-l">'+esc(r.name)+'</span><span class="rs-a">지원 진행 중</span></div>';
   for(var j=0;j<free;j++)s+=r.open?'<button class="rslot" data-act="staffapply" data-a="'+r.id+'"><span class="rs-l">'+esc(r.name)+'</span><span class="rs-a">+ 합류하기</span></button>':'<div class="rslot shut"><span class="rs-l">'+esc(r.name)+'</span><span class="rs-a">모집 마감</span></div>';
@@ -1874,7 +1903,7 @@ function submitPart(sid,part){
   var rt=roleTitle(part,other);
   remoteOrd(o.phone,x.id,function(n){if(n&&n>x.ord)x.ord=n;pushAnn(MSG.partApply(sg,x));
   save();render();
-  celebrateSheet(dn(x),(x.ord===1?"첫 연주!":x.ord+"번째 연주!")+" 「"+sg.title+"」 "+rt+"로 합류를 신청했어요.","확정되면 보드에 이름이 크게 소개되고, 단체방에도 공지됩니다.",L("저는 "+fmtDT(S.sched.event)+" 워십플러스에서 「"+sg.title+"」 "+rt+"로 함께합니다! 함께 예배해요 🙌","I will be joining the Worship + ("+fmtDT(S.sched.event)+") for \""+sg.title+"\" ("+rt+"). Come worship with us! 🙌"));});
+  celebrateSheet(rn(dn(x)),(x.ord===1?"첫 연주!":x.ord+"번째 연주!")+" 「"+sg.title+"」 "+rt+"로 합류를 신청했어요.","확정되면 보드에 이름이 크게 소개되고, 단체방에도 공지됩니다.",L("저는 "+fmtDT(S.sched.event)+" 워십플러스에서 「"+sg.title+"」 "+rt+"로 함께합니다! 함께 예배해요 🙌","I will be joining the Worship + ("+fmtDT(S.sched.event)+") for \""+sg.title+"\" ("+rt+"). Come worship with us! 🙌"));});
 }
 function submitBand(kind,ref){
   var err=$("x-err"),bname=$("b-name").value.trim();
