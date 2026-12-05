@@ -1563,10 +1563,16 @@ document.addEventListener("input",function(e){
 });
 var SONGMAP={};
 function songTitles(){var a=[];try{S.prog.worship.forEach(function(w){if(w.title)a.push(w.title)});S.prog.all.songs.forEach(function(g){if(g.title)a.push(g.title)})}catch(e){}return a.filter(function(t,i){return hasHg(t)&&a.indexOf(t)===i})}
-function buildSongMap(){SONGMAP={};if(S.lang!=="en")return;songTitles().forEach(function(t){var dr=TRC["ko:"+t];SONGMAP[t]=romSong(t)+(dr?" ("+dr+")":"")})}
+function buildSongMap(){SONGMAP={};songTitles().forEach(function(t){var dr=TRC["ko:"+t];if(dr)SONGMAP[t]=S.lang==="en"?dr+" ("+t+")":t+" ("+dr+")"})}
+function applySongs(s){Object.keys(SONGMAP).forEach(function(t){if(s.indexOf(t)>-1&&s.indexOf(SONGMAP[t])<0)s=s.split(t).join(SONGMAP[t])});return s}
+function koSongs(root){
+  if(!root||!Object.keys(SONGMAP).length)return;
+  var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null),n,nodes=[];while((n=w.nextNode()))nodes.push(n);
+  nodes.forEach(function(x){if(inNoTr(x))return;var v=applySongs(x.nodeValue);if(v!==x.nodeValue)x.nodeValue=v});
+}
 var songKick=false;
 function songTrKick(){
-  if(S.lang!=="en"||songKick||!LOG_URL)return;
+  if(songKick||!LOG_URL)return;
   var todo=songTitles().filter(function(t){return TRC["ko:"+t]==null}).slice(0,10);
   if(!todo.length)return;
   songKick=true;var left=todo.length,got=false;
@@ -1581,7 +1587,7 @@ function trText(s){
   if(s.indexOf("일정을 "+f0.shiftKo)>-1)s=s.split("일정을 "+f0.shiftKo).join("일정을 ⟦S⟧");
   [[f0.nextKo,"⟦N⟧"],[f0.thisKo,"⟦T⟧"]].forEach(function(q){if(s.indexOf(q[0])>-1)s=s.split(q[0]).join(q[1])});
   [f0.perKo+"에 연주 신청",f0.perKo+"를 시작하며"].forEach(function(q){if(s.indexOf(q)>-1)s=s.split(q).join("⟦P⟧"+q.slice(f0.perKo.length))});
-  Object.keys(SONGMAP).forEach(function(t){if(s.indexOf(t)>-1)s=s.split(t).join(SONGMAP[t])});
+  s=applySongs(s);
   var k0=s.trim();
   if(Object.prototype.hasOwnProperty.call(EN_EX,k0)){var r0=s.replace(k0,EN_EX[k0]);if(r0.indexOf("⟦")>-1){var TK0=CY_EN_TOK();r0=r0.replace(/⟦([TNPS])⟧/g,function(m,k){return TK0[k]})}return r0}
   var r=s,i,j;
@@ -1593,7 +1599,8 @@ function trText(s){
 }
 function inNoTr(n){var e=n.nodeType===1?n:n.parentNode;return !!(e&&((e.tagName==="TEXTAREA")||(e.closest&&e.closest("[data-notr]"))))}
 function trDOM(root){
-  if(S.lang!=="en"||!root)return;
+  if(!root)return;
+  if(S.lang!=="en"){koSongs(root);return}
   if(root.nodeType===3){if(!inNoTr(root)){var v0=trText(root.nodeValue);if(v0!==root.nodeValue)root.nodeValue=v0}return}
   if(root.nodeType!==1||inNoTr(root))return;
   var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null),n,nodes=[];

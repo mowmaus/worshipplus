@@ -189,9 +189,10 @@ function rom0(s,kind,useO){
   if(kind==="o")return romOrg(s);
   if(kind==="b")return romBook(s);
   if(kind==="x")return s;
-  var d=TRC["ko:"+s];return romSong(s)+(d&&!hasHg(d)?" ("+d+")":"");
+  var d=TRC["ko:"+s];return d&&!hasHg(d)?d+" ("+s+")":s;
 }
-function ROM(s,kind){return EN?rom0(s,kind,true):(kind==="n"?KN(s):String(s==null?"":s))}
+function KS(s){s=String(s==null?"":s);var t=TRC["ko:"+s];return t&&!hasHg(t)&&hasHg(s)?s+" ("+t+")":s}
+function ROM(s,kind){return EN?rom0(s,kind,true):(kind==="n"?KN(s):(kind==="s"?KS(s):String(s==null?"":s)))}
 /* 화면 번역: UI 문구는 사전으로, 이름·곡은 로마자로 */
 function localize(root){
   if(!EN)return;
@@ -233,7 +234,7 @@ function load(key,done){
 function buildAlt(){ALT={};R.forEach(function(r){var a=ex(r).alt;if(a&&r.name)ALT[r.name]=a})}
 var trKick=false;
 function songTr(){
-  if(!EN||demo||trKick)return;
+  if(demo||trKick)return;
   var seen={},todo=[];R.forEach(function(r){var t=r.song;if(t&&/^(song|perf|band)$/.test(r.type)&&hasHg(t)&&!seen[t]&&TRC["ko:"+t]==null){seen[t]=1;todo.push(t)}});
   todo=todo.slice(0,12);if(!todo.length)return;
   trKick=true;var left=todo.length,got=false;
@@ -268,7 +269,7 @@ function table(id,cols,list,o){
   var data=sortRows(id,list.filter(hit),cols),s=sortBy[id];
   var h='<div class="tools"><span class="count" style="margin-right:auto">'+data.length+'개 기록'+(data.length!==list.length?' (전체 '+list.length+')':'')+'</span><button class="sec" data-csv="'+id+'">CSV 내려받기</button></div>';
   h+='<div class="wrap" style="max-height:'+(o.h||560)+'px"><table><thead><tr>'+cols.map(function(c){var on=s&&s.k===c.k;return '<th class="'+(c.num?"n":"")+'" data-sort="'+id+'" data-k="'+c.k+'">'+esc(c.l)+(on?' <span class="ar">'+(s.d>0?"▲":"▼")+'</span>':'')+'</th>'}).join("")+'</tr></thead><tbody>'+
-   (data.length?data.slice(0,o.max||500).map(function(r){return '<tr>'+cols.map(function(c){var v=r[c.k];if(c.tr)v=D(v);if(c.r==="n"&&!EN)v=KN(v);return '<td class="'+(c.num?"n":"")+(c.tr||c.ui?" ui":"")+'"'+(c.r?' data-r="'+c.r+'"':'')+'>'+(c.html?(c.f?c.f(v,r):v):esc(c.f?c.f(v,r):v))+'</td>'}).join("")+'</tr>'}).join(""):'<tr><td colspan="'+cols.length+'" class="meta">해당하는 기록이 없습니다.</td></tr>')+
+   (data.length?data.slice(0,o.max||500).map(function(r){return '<tr>'+cols.map(function(c){var v=r[c.k];if(c.tr)v=D(v);if(c.r==="n"&&!EN)v=KN(v);if(c.r==="s"&&!EN)v=KS(v);return '<td class="'+(c.num?"n":"")+(c.tr||c.ui?" ui":"")+'"'+(c.r?' data-r="'+c.r+'"':'')+'>'+(c.html?(c.f?c.f(v,r):v):esc(c.f?c.f(v,r):v))+'</td>'}).join("")+'</tr>'}).join(""):'<tr><td colspan="'+cols.length+'" class="meta">해당하는 기록이 없습니다.</td></tr>')+
    '</tbody></table></div>';
   TBL[id]={cols:cols,data:data};
   return h;
@@ -282,7 +283,7 @@ function csv(id){
 }
 function bars(items,fmt,kind){
   var mx=Math.max.apply(null,items.map(function(x){return x[1]}).concat([1]));
-  if(!EN&&kind==="n")items=items.map(function(x){return [KN(x[0]),x[1]]});
+  if(!EN&&kind!=="x")items=items.map(function(x){return [kind==="n"?KN(x[0]):KS(x[0]),x[1]]});
   return items.length?items.map(function(x){return '<div class="hbar"><span data-r="'+(kind||"s")+'" title="'+esc(x[0])+'">'+esc(x[0])+'</span><i style="width:'+Math.max(2,x[1]/mx*100)+'%"></i><span style="text-align:right">'+(fmt?fmt(x[1]):x[1])+'</span></div>'}).join(""):'<p class="meta">기록이 없습니다.</p>';
 }
 function stat(n,l,k){return '<div class="stat"><b'+(k?' data-r="'+k+'"':"")+'>'+n+'</b><span>'+esc(l)+'</span></div>'}
