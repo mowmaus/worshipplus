@@ -653,7 +653,8 @@ function romName(s){
   return (title?title+" ":"")+out;
 }
 
-function rn(n){n=String(n==null?"":n);return S.lang==="en"&&/[가-힣]/.test(n)?romName(n):n}
+var NAME_FIX={"김성규":"Song Kyu Kim"};
+function rn(n){n=String(n==null?"":n);var m=/^(김성규)(\s*(목사|전도사|장로|집사|권사|선교사))?$/.exec(n.trim());if(S.lang==="en"&&m)return (m[3]?TITLES[m[3]]+" ":"")+NAME_FIX[m[1]];return S.lang==="en"&&/[가-힣]/.test(n)?romName(n):n}
 function initial(n){var t=rn(String(n||"?").trim()).split(/\s+/);return (t[t.length-1]||"?").charAt(0).toUpperCase()||"?"}
 function partLabel(p){return p==="기타 악기"?"그 외 악기":p}
 function roleTitle(r,other){return (r==="기타 악기"&&other)?other:(PART_TITLE[r]||r)}
