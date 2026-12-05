@@ -846,6 +846,8 @@ function homeHTML(){
 function rsvpSheet(){
   openSheet(sheetHead("참석할게요","예배에 함께하는 분으로 이름이 보드에 표시되고 단체방에 알려집니다.")+
    '<label for="g-name">표시할 이름 <small>(닉네임·가명 가능)</small></label><input type="text" id="g-name" maxlength="24" autocomplete="off" placeholder="예: 아름다운 예배자">'+
+   '<label for="i-alt">'+L("영문 · 한글 표기 <small>(자동으로 채워집니다. 고칠 수 있어요)</small>","Name in the other language <small>(auto-filled, you can edit it)</small>")+'</label><input type="text" id="i-alt" maxlength="40" autocomplete="off" placeholder="'+L("한글로 쓰면 영어가, 영어로 쓰면 한글이 나옵니다","Type in Korean to get English, or in English to get Korean")+'">'+
+   '<p class="meta" id="alt-note" style="margin:6px 0 0">'+L("자동 번역을 그대로 두면 영어 화면에 그 번역이 그대로 나갑니다. 마음에 들지 않으면 위 칸을 직접 고쳐 주세요.","If you leave the automatic translation as it is, that is exactly what appears on the English screen. If you prefer something else, please edit the box above yourself.")+'</p>'+
    '<p class="meta" style="margin:8px 0 0">이름은 누구나 볼 수 있는 보드에 표시되고, 와츠앱 단체방에 “○○ 님이 오신대요”로 공지됩니다. 장난이나 불쾌한 이름은 운영진이 삭제할 수 있습니다.</p>'+
    errBtn("참석 알리기",'data-act="submitrsvp"'));
 }
@@ -853,7 +855,8 @@ function submitRsvp(){
   var err=$("x-err"),name=$("g-name").value.trim();
   if(!name){err.textContent="표시할 이름을 입력해 주세요.";return}
   if(S.guests.length>=300){err.textContent="지금은 더 받을 수 없습니다. 운영진에게 문의해 주세요.";return}
-  var g={id:rid("u"),name:name,ts:Date.now()};
+  var g={id:rid("u"),name:name,ts:Date.now()},alt=$("i-alt")?$("i-alt").value.trim():"";
+  if(alt&&alt!==name){if(!S.alts)S.alts={};S.alts[name]=alt}
   S.guests.push(g);S.myRsvp=g.id;pushAnn(MSG.guest(name));save();render();
   openSheet('<button class="close" data-close="1">닫기</button><div class="party"><div class="ring big"><span class="av2">'+esc(initial(name))+'</span></div><h2 id="sheetTitle">'+esc(name)+' 님, 환영합니다</h2><p class="pl1">예배에 함께해 주세요.</p><p class="pl2">이름이 보드에 올라갔고, 단체방에도 공지됩니다.</p><div class="admin-row" style="justify-content:center"><a class="btn small" href="https://wa.me/?text='+encodeURIComponent(L("저는 "+fmtDT(S.sched.event)+" 워십플러스에 갑니다! 같이 예배해요 🙌","I'll be at the Worship + ("+fmtDT(S.sched.event)+"). Come worship with us! 🙌"))+'" target="_blank" rel="noopener">와츠앱으로 알리기</a><button class="btn sec2 small" data-close="1">닫기</button></div></div>');
 }
@@ -1550,23 +1553,23 @@ function trServer(txt,from,cb){
 }
 var altTimer=0;
 function altSuggest(){
-  var n=$("i-name"),a=$("i-alt");if(!n||!a||a.dataset.dirty==="1")return;
+  var n=$("i-name")||$("g-name"),a=$("i-alt");if(!n||!a||a.dataset.dirty==="1")return;
   var v=n.value.trim();
   if(!v){a.value="";return}
-  if(hasHg(v)){a.value=enName(v);return}
+  if(hasHg(v)){if(n.id==="g-name"){var wk=v;trServer(v,"ko",function(t){if(t&&n.value.trim()===wk&&a.dataset.dirty!=="1")a.value=t})}else a.value=enName(v);return}
   if(/[A-Za-z]/.test(v)){var want=v;trServer(v,"en",function(t){if(t&&n.value.trim()===want&&a.dataset.dirty!=="1")a.value=t})}
 }
 document.addEventListener("input",function(e){
   var t=e.target;if(!t||!t.id)return;
   if(t.id==="i-alt"){t.dataset.dirty=t.value.trim()?"1":"0";return}
-  if(t.id==="i-name"){clearTimeout(altTimer);altTimer=setTimeout(altSuggest,350)}
+  if(t.id==="i-name"||t.id==="g-name"){clearTimeout(altTimer);altTimer=setTimeout(altSuggest,350)}
 });
 var SONGMAP={};
 function trKeyOf(t){return (hasHg(t)?"ko:":"en:")+t}
 function songTitles(){var a=[];try{S.prog.worship.forEach(function(w){if(w.title)a.push(w.title)});S.prog.all.songs.forEach(function(g){if(g.title)a.push(g.title)})}catch(e){}return a.filter(function(t,i){return /[가-힣A-Za-z]/.test(t)&&a.indexOf(t)===i})}
 function guestNames(){var a=[];try{(S.guests||[]).forEach(function(g){if(g.name&&g.name.length<=24)a.push(g.name)})}catch(e){}return a.filter(function(t,i){return /[가-힣A-Za-z]/.test(t)&&a.indexOf(t)===i})}
 var NODEMAP={};
-function mapFor(t){var dr=TRC[trKeyOf(t)];if(!dr)return null;if(hasHg(t))return S.lang==="en"?dr+" ("+t+")":t+" ("+dr+")";return S.lang!=="en"?t+" ("+dr+")":null}
+function mapFor(t){var dr=(S.alts&&S.alts[t])||TRC[trKeyOf(t)];if(!dr)return null;if(hasHg(t))return S.lang==="en"?dr+" ("+t+")":t+" ("+dr+")";return S.lang!=="en"?t+" ("+dr+")":null}
 function buildSongMap(){SONGMAP={};NODEMAP={};songTitles().forEach(function(t){var m=mapFor(t);if(m)SONGMAP[t]=m});guestNames().forEach(function(t){var m=mapFor(t);if(m)NODEMAP[t]=m})}
 function applySongs(s){Object.keys(SONGMAP).forEach(function(t){if(s.indexOf(t)>-1&&s.indexOf(SONGMAP[t])<0)s=s.split(t).join(SONGMAP[t])});var tt=s.trim();if(NODEMAP[tt]&&s.indexOf(NODEMAP[tt])<0)s=s.replace(tt,NODEMAP[tt]);return s}
 function koSongs(root){
@@ -1855,6 +1858,7 @@ function policyBox(){
 function idBlock(needCode){
   var h='<label for="i-name">이름 <small>(실명)</small></label><input type="text" id="i-name" autocomplete="name">';
   h+='<label for="i-alt">'+L("영문 · 한글 이름 <small>(자동으로 채워집니다. 고칠 수 있어요)</small>","Name in the other language <small>(auto-filled, you can edit it)</small>")+'</label><input type="text" id="i-alt" autocomplete="off" placeholder="'+L("한글로 쓰면 영어가, 영어로 쓰면 한글이 나옵니다","Type in Korean to get English, or in English to get Korean")+'">';
+  h+='<p class="meta" id="alt-note" style="margin:6px 0 0">'+L("자동 번역을 그대로 두면 영어 화면에 그 번역이 그대로 나갑니다. 마음에 들지 않으면 위 칸을 직접 고쳐 주세요.","If you leave the automatic translation as it is, that is exactly what appears on the English screen. If you prefer something else, please edit the box above yourself.")+'</p>';
   h+='<label for="i-alias">보드에 표시할 이름 <small>(선택, 가명 가능)</small></label><input type="text" id="i-alias" placeholder="비워 두면 실명이 표시됩니다" autocomplete="off">';
   h+='<label class="check" for="i-hide"><input type="checkbox" id="i-hide"><span>소속 교회·단체도 보드에서 숨깁니다.</span></label><p class="meta" style="margin:6px 0 0">이 페이지는 누구나 볼 수 있습니다. 와츠앱 단체방 공지에는 실명이 소개되고, 연락처는 운영진만 봅니다.</p>';
   h+='<label for="i-org">소속 교회·단체 <small>(없으면 추천해 준 분의 이름)</small></label><input type="text" id="i-org" placeholder="예: 모음교회 청년부">';
