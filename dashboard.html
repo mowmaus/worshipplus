@@ -57,6 +57,7 @@ tr:hover td{background:var(--tint)}
 <body>
 <div id="demobar" class="demo" hidden>예시 데이터 화면입니다. 실제 기록이 아닙니다.</div>
 <header>
+  <button class="sec" id="lang" data-keep style="float:right;padding:6px 12px" aria-label="Language">English</button>
   <h1>워십플러스 종합 통계</h1>
   <p>예배 · +찬양잼 · 참여자 · 설교 · 기도 · 재정을 한곳에서 보고 검색합니다 · 운영진 전용</p>
 </header>
@@ -89,7 +90,120 @@ var TOKEN="wp7Kq2mXr9TbL4vNs8Zc3Hd";
 
 var $=function(id){return document.getElementById(id)};
 var R=[],tab="sum",sortBy={},demo=false;
-var TABS=[["sum","요약"],["songs","곡"],["people","사람"],["sermon","설교"],["pray","기도"],["money","재정"],["all","전체 기록"]];
+function TABS(){return [["sum","요약"],["songs","곡"],["people","사람"],["sermon","설교"],["pray","기도"],["money","재정"],["all","전체 기록"],["spell","표기"]]}
+/* ---------- 언어 / Language ---------- */
+var LANG="ko";try{LANG=localStorage.getItem("wp-lang")==="en"?"en":"ko"}catch(e){}
+var EN=LANG==="en";
+var UI={
+"워십플러스 종합 통계":"Worship + Overall Statistics","예시 데이터 화면입니다. 실제 기록이 아닙니다.":"Sample data shown. These are not real records.",
+"예배 · +찬양잼 · 참여자 · 설교 · 기도 · 재정을 한곳에서 보고 검색합니다 · 운영진 전용":"Worship · +Praise Jam · participants · sermons · prayer · finance in one place, searchable · Staff only",
+"관리 키":"Admin key","Code.gs의 ADMIN_KEY":"ADMIN_KEY from Code.gs","이 화면에는 전화번호가 포함됩니다. 키는 이 브라우저 탭을 닫으면 지워집니다.":"This screen includes phone numbers. The key is erased when you close this browser tab.",
+"불러오기":"Load","예시 데이터로 보기":"View sample data","검색: 이름, 곡, 번호, 교회, 기도 내용, 설교 제목…":"Search: name, song, number, church, prayer text, sermon title…","검색":"Search","연도":"Year","새로고침":"Refresh","전체 연도":"All years",
+"요약":"Summary","곡":"Songs","사람":"People","설교":"Sermons","기도":"Prayer","재정":"Finance","전체 기록":"All records","표기":"Spelling",
+"관리 키가 맞지 않습니다.":"The admin key is incorrect.","TOKEN이 서버와 다릅니다.":"TOKEN does not match the server.","불러오지 못했습니다.":"Could not load.","서버에 연결하지 못했습니다. 웹 앱 주소(API)와 배포 상태를 확인해 주세요.":"Could not reach the server. Check the web app URL (API) and deployment.",
+"관리 키를 입력해 주세요.":"Please enter the admin key.","아직 서버 주소(API)가 설정되지 않았습니다. 설치방법 5단계를 먼저 해 주세요.":"The server address (API) is not set yet. Please finish step 5 of the setup guide first.","불러오는 중…":"Loading…",
+"CSV 내려받기":"Download CSV","해당하는 기록이 없습니다.":"No matching records.","기록이 없습니다.":"No records.",
+"아직 기록이 없습니다. 앱에서 신청이 들어오면 여기에 쌓입니다.":"No records yet. Applications from the app will collect here.",
+"기록된 예배":"Services recorded","서로 다른 곡":"Distinct songs","곡 연주 누계":"Song plays (total)","연주·밴드 신청":"Performer / band applications","참여자(번호 기준)":"Participants (by phone no.)","기도 신청":"Prayer requests","수입":"Income","지출":"Expenses","잔액":"Balance",
+"가장 많이 찬양한 곡":"Most-praised song","가장 많이 신청받은 곡":"Most-requested song","가장 로열한 참여자 (점수)":"Most loyal participants (score)","연주를 가장 많이 한 사람":"Most performances","예배별 종합":"Summary by service",
+"날짜":"Date","설교자":"Preacher","설교 제목":"Sermon title","말씀":"Scripture","신청":"Applications","연주자":"Performers","참석 신청":"Attendance RSVPs",
+"함께 찬양한 횟수":"Times praised together","확정":"Confirmed","취소·밀림":"Cancelled / bumped","신청자 수":"Applicants","하우스밴드 연주":"House-band plays","키":"Key","자리":"Slot","처음":"First","마지막":"Last",
+"참여자":"Participants","2회 이상 연주":"2+ performances","첫 연주 1회":"First-time performers (1)","이름":"Name","소속":"Affiliation","전화번호":"Phone","연주(확정)":"Performed (confirmed)","신청 포함":"Incl. applications","곡 수":"Songs","스태프":"Staff","점수":"Score",
+"점수(시안) = 연주 확정 3점 + 서로 다른 곡 1점 + 스태프 지원 2점 + 기도 신청 1점. 회중으로만 참석한 분은 번호를 받지 않아 집계되지 않습니다.":"Score (draft) = confirmed performance 3 + distinct song 1 + staff application 2 + prayer request 1. Congregation-only attendees give no phone number and are not counted.",
+"설교자별 횟수":"Sermons by preacher","구분":"Type","기도 연결 말씀":"Prayer-linked verse","특별 기도제목":"Special prayer topics","익명 신청":"Anonymous requests","신청한 사람":"People who requested","자주 나온 말":"Frequent words","공개":"Public","기도 내용":"Prayer text","상태":"Status",
+"기도 내용에서 두 글자 이상 단어를 단순히 센 값입니다. 조사를 완벽히 거르지는 못합니다.":"Simple count of words of two or more characters in prayer text. Korean particles are not filtered perfectly.",
+"익명으로 신청한 기도는 앱에서 이름이 공개되지 않습니다. 이 화면은 운영진만 보므로 이름이 보입니다.":"Names of anonymous prayer requests are hidden in the app. Only staff see this screen, so names appear here.",
+"분류별 합계":"Totals by category","월별 순수입":"Net by month","기록":"Records","분류":"Category","금액":"Amount","메모":"Memo",
+"막대는 금액의 크기만 보여 줍니다. 부호는 아래 표에서 확인하세요.":"Bars show size only. Check the sign in the table below.",
+"금액은 앱의 관리 화면에서 입력한 값입니다. 정정은 시트의 Records 탭에서 같은 줄을 고치세요. 세무·영수증용 장부가 아니라 운영 현황 통계입니다.":"Amounts are as entered on the app's admin screen. To correct one, edit the same row on the sheet's Records tab. This is operating statistics, not a tax or receipt ledger.",
+"종류":"Kind","곡·제목":"Song / title","파트·분류":"Part / category","몇 번째":"Nth","내용":"Details","수정":"Updated",
+"표기 사전":"Spelling dictionary","영문 화면에서 이름·소속·곡명을 어떻게 쓸지 정합니다. 비워 두면 자동 로마자 표기가 쓰입니다. 이 설정은 이 브라우저에만 저장됩니다.":"Decide how names, affiliations and song titles are written on the English screen. Leave blank to use the automatic romanization. Saved in this browser only.",
+"자동 표기":"Automatic","영문 표기":"English spelling","이름·곡·소속":"Name / song / affiliation","JSON 복사":"Copy JSON","복사했습니다.":"Copied.",
+"이름":"Name","한국어":"Korean"
+};
+var BOOKS={"창세기":"Genesis","출애굽기":"Exodus","레위기":"Leviticus","민수기":"Numbers","신명기":"Deuteronomy","여호수아":"Joshua","사사기":"Judges","룻기":"Ruth","사무엘상":"1 Samuel","사무엘하":"2 Samuel","열왕기상":"1 Kings","열왕기하":"2 Kings","역대상":"1 Chronicles","역대하":"2 Chronicles","에스라":"Ezra","느헤미야":"Nehemiah","에스더":"Esther","욥기":"Job","시편":"Psalm","잠언":"Proverbs","전도서":"Ecclesiastes","아가":"Song of Songs","이사야":"Isaiah","예레미야":"Jeremiah","예레미야애가":"Lamentations","에스겔":"Ezekiel","다니엘":"Daniel","호세아":"Hosea","요엘":"Joel","아모스":"Amos","오바댜":"Obadiah","요나":"Jonah","미가":"Micah","나훔":"Nahum","하박국":"Habakkuk","스바냐":"Zephaniah","학개":"Haggai","스가랴":"Zechariah","말라기":"Malachi","마태복음":"Matthew","마가복음":"Mark","누가복음":"Luke","요한복음":"John","사도행전":"Acts","로마서":"Romans","고린도전서":"1 Corinthians","고린도후서":"2 Corinthians","갈라디아서":"Galatians","에베소서":"Ephesians","빌립보서":"Philippians","골로새서":"Colossians","데살로니가전서":"1 Thessalonians","데살로니가후서":"2 Thessalonians","디모데전서":"1 Timothy","디모데후서":"2 Timothy","디도서":"Titus","빌레몬서":"Philemon","히브리서":"Hebrews","야고보서":"James","베드로전서":"1 Peter","베드로후서":"2 Peter","요한일서":"1 John","요한이서":"2 John","요한삼서":"3 John","유다서":"Jude","요한계시록":"Revelation"};
+/* 코드·고정 용어: [한국어, English] */
+var DD={pending:["대기","Pending"],confirmed:["확정","Confirmed"],cancelled:["취소","Cancelled"],rejected:["거절","Rejected"],bumped:["밀림","Bumped"],house:["하우스밴드","House band"],guest:["초청","Guest"],"default":["담임","Senior pastor"],"in":["수입","Income"],out:["지출","Expense"],
+ perf:["연주 신청","Performance"],band:["밴드 신청","Band"],pray:["기도 신청","Prayer"],staff:["스태프 지원","Staff"],song:["곡","Song"],service:["예배","Service"],money:["재정","Finance"],
+ "키보디스트":["키보디스트","Keyboardist"],"신디사이저":["신디사이저","Synthesizer"],"일렉 기타리스트":["일렉 기타리스트","Electric guitarist"],"어쿠스틱 기타리스트":["어쿠스틱 기타리스트","Acoustic guitarist"],"어쿠스틱 기타":["어쿠스틱 기타","Acoustic guitar"],"베이시스트":["베이시스트","Bassist"],"베이스":["베이스","Bass"],"그 외 악기":["그 외 악기","Other instrument"],"찬양 인도":["찬양 인도","Worship leader"],"싱어":["싱어","Singer"],"보컬 (싱어)":["보컬 (싱어)","Vocals (singer)"],"음향 오퍼레이터":["음향 오퍼레이터","Sound operator"],
+ "여는 찬양":["여는 찬양","Opening praise"],"+찬양잼":["+찬양잼","+Praise Jam"],
+ "헌금":["헌금","Offering"],"후원":["후원","Donation"],"장비":["장비","Equipment"],"장소":["장소","Venue"],"음향·영상":["음향·영상","Sound & video"],"홍보":["홍보","Promotion"],"식음료":["식음료","Food & drink"],"기타":["기타","Other"]};
+function D(v){if(v==null||v==="")return v;var s=String(v);if(s.indexOf(" · ")>-1)return s.split(" · ").map(D).join(" · ");var m=DD[s];return m?m[EN?1:0]:v}
+function T(s){
+  if(!EN||!s)return s;
+  if(UI[s]!=null)return UI[s];
+  var m;
+  if((m=/^(\d+)개 기록(?: \(전체 (\d+)\))?$/.exec(s)))return m[1]+" records"+(m[2]?" (of "+m[2]+")":"");
+  if((m=/^(\d+)회$/.exec(s)))return m[1]+(m[1]==="1"?" time":" times");
+  if((m=/^(\d+)건$/.exec(s)))return m[1]+(m[1]==="1"?" request":" requests");
+  if((m=/^(\d+)점$/.exec(s)))return m[1]+" pts";
+  if((m=/^(\d{4})년$/.exec(s)))return m[1];
+  if((m=/^(.+) \((\d+)(회|건)\)$/.exec(s)))return T(m[1])+" ("+m[2]+(m[3]==="회"?" times":" requests")+")";
+  return s;
+}
+/* 로마자 표기 (국어의 로마자 표기법 기준, 이름은 글자별) */
+var RL=["g","kk","n","d","tt","r","m","b","pp","s","ss","","j","jj","ch","k","t","p","h"];
+var RV=["a","ae","ya","yae","eo","e","yeo","ye","o","wa","wae","oe","yo","u","wo","we","wi","yu","eu","ui","i"];
+var RT=["","k","k","k","n","n","n","t","l","k","m","p","l","l","p","l","m","p","p","t","t","ng","t","t","k","t","p","t"];
+var RLI={1:"g",2:"kk",4:"n",7:"d",8:"r",16:"m",17:"b",19:"s",20:"ss",22:"j",23:"ch",24:"k",25:"t",26:"p"};
+var SUR={"김":"Kim","이":"Lee","박":"Park","최":"Choi","정":"Jung","강":"Kang","조":"Cho","윤":"Yoon","장":"Jang","임":"Lim","한":"Han","오":"Oh","서":"Seo","신":"Shin","권":"Kwon","황":"Hwang","안":"Ahn","송":"Song","류":"Ryu","전":"Jeon","홍":"Hong","고":"Ko","문":"Moon","양":"Yang","손":"Son","배":"Bae","백":"Baek","허":"Heo","유":"Yu","남":"Nam","심":"Shim","노":"Noh","하":"Ha","곽":"Kwak","성":"Sung","차":"Cha","주":"Joo","우":"Woo","구":"Koo","민":"Min","나":"Na","진":"Jin","지":"Ji","엄":"Eom","채":"Chae","원":"Won","천":"Chun","방":"Bang","공":"Kong","현":"Hyun","함":"Ham","변":"Byun","염":"Yeom","여":"Yeo","추":"Choo","도":"Do","소":"So","석":"Seok","선":"Sun","설":"Seol","마":"Ma","길":"Gil","연":"Yeon","위":"Wi","표":"Pyo","명":"Myung","기":"Ki","반":"Ban","왕":"Wang","금":"Keum","옥":"Ok","육":"Yook","인":"In","맹":"Maeng","제":"Je","모":"Mo","탁":"Tak","국":"Kook","어":"Eo","은":"Eun","편":"Pyeon","용":"Yong","예":"Ye","봉":"Bong","남궁":"Namgung","선우":"Sunwoo","황보":"Hwangbo","제갈":"Jegal","독고":"Dokgo"};
+var TITLES={"목사":"Pastor","전도사":"Evangelist","장로":"Elder","집사":"Deacon","권사":"Kwonsa","선교사":"Missionary","사모":"Mrs.","형제":"Brother","자매":"Sister"};
+var ORGW={"교회":"Church","선교회":"Mission","선교단체":"Mission","청년부":"Youth","찬양팀":"Worship Team","시드니":"Sydney","한인":"Korean","순복음":"Full Gospel","모음교회":"MoWM Church","모음선교회":"MoWM","모음":"MoWM"};
+var OVR={};try{OVR=JSON.parse(localStorage.getItem("wp-ovr")||"{}")||{}}catch(e){}
+function hg(c){return c>=0xAC00&&c<=0xD7A3}
+function sylls(str,assim){
+  var a=[];for(var i=0;i<str.length;i++){var c=str.charCodeAt(i);if(hg(c)){var n=c-0xAC00;a.push({l:Math.floor(n/588),v:Math.floor(n%588/28),t:n%28,h:1})}else a.push({x:str[i]})}
+  if(assim)for(i=0;i<a.length-1;i++){var p=a[i],q=a[i+1];if(!p.h||!q.h)continue;
+    if(q.l===11&&RLI[p.t]!==undefined){q.lead=RLI[p.t];p.t=0}
+    else if(q.l===11&&p.t===27){p.t=0}
+    else if((q.l===2||q.l===6)&&(RT[p.t]==="k"||RT[p.t]==="t"||RT[p.t]==="p")){p.ass={k:"ng",t:"n",p:"m"}[RT[p.t]]}}
+  return a.map(function(s){if(!s.h)return s.x;var L=s.lead!==undefined?s.lead:RL[s.l];return L+RV[s.v]+(s.ass||RT[s.t])}).join("");
+}
+function cap(w){return w?w.charAt(0).toUpperCase()+w.slice(1):w}
+function romName(s){
+  var title="";var m=/\s*(목사|전도사|장로|집사|권사|선교사|사모|형제|자매)$/.exec(s);if(m){title=TITLES[m[1]];s=s.slice(0,m.index)}
+  s=s.trim();var sur="",given=s;
+  if(s.length>2&&SUR[s.slice(0,2)]){sur=SUR[s.slice(0,2)];given=s.slice(2)}else if(s.length>1&&SUR[s[0]]){sur=SUR[s[0]];given=s.slice(1)}
+  var gg=given.replace(/[가-힣]+/g,function(h){return cap(h.split("").map(function(c){return sylls(c,false)}).join("-"))});
+  var out=(sur?(gg?gg+" "+sur:sur):gg);
+  return (title?title+" ":"")+out;
+}
+function romOrg(s){
+  return s.split(/\s+/).map(function(w){
+    if(ORGW[w])return ORGW[w];
+    var r=/^(.+?)(교회|선교회|선교단체|청년부|찬양팀)$/.exec(w);
+    if(r)return (ORGW[r[1]]||cap(sylls(r[1],true)))+" "+ORGW[r[2]];
+    return /[가-힣]/.test(w)?cap(sylls(w,true)):w}).join(" ");
+}
+function romSong(s){return s.replace(/[가-힣]+/g,function(h){return sylls(h,true)}).split(/(\s+)/).map(function(w){return /^\s+$/.test(w)?w:cap(w)}).join("")}
+function romBook(s){var m=/^(\S+)\s*(.*)$/.exec(s);return m&&BOOKS[m[1]]?BOOKS[m[1]]+" "+m[2]:s}
+function rom0(s,kind,useO){
+  s=String(s==null?"":s);if(!/[가-힣]/.test(s))return s;
+  if(useO&&OVR[s])return OVR[s];
+  if(kind==="n")return s.split(" · ").map(function(p,i){return (useO&&OVR[p])||(i?romOrg(p):romName(p))}).join(" · ");
+  if(kind==="o")return romOrg(s);
+  if(kind==="b")return romBook(s);
+  if(kind==="x")return s;
+  return romSong(s);
+}
+function ROM(s,kind){return EN?rom0(s,kind,true):String(s==null?"":s)}
+/* 화면 번역: UI 문구는 사전으로, 이름·곡은 로마자로 */
+function localize(root){
+  if(!EN)return;
+  var skipIn=function(n){return n.parentNode&&n.parentNode.closest&&n.parentNode.closest("[data-keep]")};
+  var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null),list=[],n;
+  while((n=w.nextNode()))list.push(n);
+  list.forEach(function(n){
+    if(skipIn(n))return;var el=n.parentNode,t=n.nodeValue,tt=t.trim();if(!tt||!/[가-힣]/.test(tt)&&!/\d(회|건|점|년)/.test(tt))return;
+    var lead=t.match(/^\s*/)[0],tail=t.match(/\s*$/)[0],r;
+    var dr=el.closest&&el.closest("[data-r]");
+    if(dr){r=ROM(tt,dr.getAttribute("data-r"))}
+    else if(el.closest&&el.closest("td:not(.ui)"))r=tt;
+    else r=T(tt);
+    if(r!==tt)n.nodeValue=lead+r+tail});
+  root.querySelectorAll("[placeholder],[aria-label],[title]").forEach(function(e){["placeholder","aria-label","title"].forEach(function(a){var v=e.getAttribute(a);if(v&&/[가-힣]/.test(v)&&!e.closest("[data-r]")){var r=T(v);if(r!==v)e.setAttribute(a,r)}})});
+}
+
 
 /* ---------- 도우미 ---------- */
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
@@ -107,9 +221,9 @@ var LIVE={pending:1,confirmed:1};
 function load(key,done){
   fetch(API+"?action=export&token="+encodeURIComponent(TOKEN)+"&key="+encodeURIComponent(key))
     .then(function(r){return r.json()}).then(function(j){
-      if(!j||!j.ok){done(j&&j.error==="admin"?"관리 키가 맞지 않습니다.":(j&&j.error==="token"?"TOKEN이 서버와 다릅니다.":"불러오지 못했습니다."));return}
+      if(!j||!j.ok){done(j&&j.error==="admin"?T("관리 키가 맞지 않습니다."):(j&&j.error==="token"?T("TOKEN이 서버와 다릅니다."):T("불러오지 못했습니다.")));return}
       R=j.rows||[];done("")
-    }).catch(function(){done("서버에 연결하지 못했습니다. 웹 앱 주소(API)와 배포 상태를 확인해 주세요.")});
+    }).catch(function(){done(T("서버에 연결하지 못했습니다. 웹 앱 주소(API)와 배포 상태를 확인해 주세요."))});
 }
 function start(){
   $("gate").hidden=true;$("app").hidden=false;
@@ -117,12 +231,13 @@ function start(){
   var arr=Object.keys(ys).sort().reverse();
   $("yr").innerHTML='<option value="0">전체 연도</option>'+arr.map(function(y){return '<option value="'+y+'">'+y+'년</option>'}).join("");
   if(arr.length)$("yr").value=arr[0];
-  $("tabs").innerHTML=TABS.map(function(t){return '<button role="tab" data-t="'+t[0]+'" aria-selected="'+(t[0]===tab)+'">'+t[1]+'</button>'}).join("");
+  $("tabs").innerHTML=TABS().map(function(t){return '<button role="tab" data-t="'+t[0]+'" aria-selected="'+(t[0]===tab)+'">'+t[1]+'</button>'}).join("");
+  localize($("tabs"));localize($("yr"));
   render();
 }
 function rows(){var y=+$("yr").value;return R.filter(function(r){return !y||yearOf(r)===y})}
 function q(){return $("q").value.trim().toLowerCase()}
-function hit(obj){var s=q();if(!s)return true;return Object.keys(obj).some(function(k){return k[0]!=="_"&&String(obj[k]).toLowerCase().indexOf(s)>-1})}
+function hit(obj){var s=q();if(!s)return true;return Object.keys(obj).some(function(k){if(k[0]==="_")return false;var v=String(obj[k]);return v.toLowerCase().indexOf(s)>-1||(EN&&/[가-힣]/.test(v)&&rom0(v,"s",true).toLowerCase().indexOf(s)>-1)||(EN&&/[가-힣]/.test(v)&&rom0(v,"n",true).toLowerCase().indexOf(s)>-1)})}
 
 /* ---------- 표 ---------- */
 function sortRows(id,list,cols){
@@ -133,9 +248,9 @@ function sortRows(id,list,cols){
 function table(id,cols,list,o){
   o=o||{};
   var data=sortRows(id,list.filter(hit),cols),s=sortBy[id];
-  var h='<div class="tools"><span class="count" style="margin-right:auto">'+data.length+'건'+(data.length!==list.length?' (전체 '+list.length+')':'')+'</span><button class="sec" data-csv="'+id+'">CSV 내려받기</button></div>';
+  var h='<div class="tools"><span class="count" style="margin-right:auto">'+data.length+'개 기록'+(data.length!==list.length?' (전체 '+list.length+')':'')+'</span><button class="sec" data-csv="'+id+'">CSV 내려받기</button></div>';
   h+='<div class="wrap" style="max-height:'+(o.h||560)+'px"><table><thead><tr>'+cols.map(function(c){var on=s&&s.k===c.k;return '<th class="'+(c.num?"n":"")+'" data-sort="'+id+'" data-k="'+c.k+'">'+esc(c.l)+(on?' <span class="ar">'+(s.d>0?"▲":"▼")+'</span>':'')+'</th>'}).join("")+'</tr></thead><tbody>'+
-   (data.length?data.slice(0,o.max||500).map(function(r){return '<tr>'+cols.map(function(c){var v=r[c.k];return '<td class="'+(c.num?"n":"")+'">'+(c.html?(c.f?c.f(v,r):v):esc(c.f?c.f(v,r):v))+'</td>'}).join("")+'</tr>'}).join(""):'<tr><td colspan="'+cols.length+'" class="meta">해당하는 기록이 없습니다.</td></tr>')+
+   (data.length?data.slice(0,o.max||500).map(function(r){return '<tr>'+cols.map(function(c){var v=r[c.k];if(c.tr)v=D(v);return '<td class="'+(c.num?"n":"")+(c.tr||c.ui?" ui":"")+'"'+(c.r?' data-r="'+c.r+'"':'')+'>'+(c.html?(c.f?c.f(v,r):v):esc(c.f?c.f(v,r):v))+'</td>'}).join("")+'</tr>'}).join(""):'<tr><td colspan="'+cols.length+'" class="meta">해당하는 기록이 없습니다.</td></tr>')+
    '</tbody></table></div>';
   TBL[id]={cols:cols,data:data};
   return h;
@@ -143,15 +258,15 @@ function table(id,cols,list,o){
 var TBL={};
 function csv(id){
   var t=TBL[id];if(!t)return;
-  var lines=[t.cols.map(function(c){return c.l})].concat(t.data.map(function(r){return t.cols.map(function(c){var v=r[c.k];if(c.f&&!c.html)v=c.f(v,r);return v==null?"":v})}));
+  var lines=[t.cols.map(function(c){return T(c.l)})].concat(t.data.map(function(r){return t.cols.map(function(c){var v=r[c.k];if(c.tr)v=D(v);if(c.f&&!c.html)v=c.f(v,r);if(c.r)v=ROM(v,c.r);return v==null?"":v})}));
   var body="﻿"+lines.map(function(a){return a.map(function(v){return '"'+String(v).replace(/"/g,'""')+'"'}).join(",")}).join("\r\n");
   var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([body],{type:"text/csv;charset=utf-8"}));a.download="worshipplus-"+id+"-"+ymd(new Date())+".csv";document.body.appendChild(a);a.click();a.remove();
 }
-function bars(items,fmt){
+function bars(items,fmt,kind){
   var mx=Math.max.apply(null,items.map(function(x){return x[1]}).concat([1]));
-  return items.length?items.map(function(x){return '<div class="hbar"><span title="'+esc(x[0])+'">'+esc(x[0])+'</span><i style="width:'+Math.max(2,x[1]/mx*100)+'%"></i><span style="text-align:right">'+(fmt?fmt(x[1]):x[1])+'</span></div>'}).join(""):'<p class="meta">기록이 없습니다.</p>';
+  return items.length?items.map(function(x){return '<div class="hbar"><span data-r="'+(kind||"s")+'" title="'+esc(x[0])+'">'+esc(x[0])+'</span><i style="width:'+Math.max(2,x[1]/mx*100)+'%"></i><span style="text-align:right">'+(fmt?fmt(x[1]):x[1])+'</span></div>'}).join(""):'<p class="meta">기록이 없습니다.</p>';
 }
-function stat(n,l){return '<div class="stat"><b>'+n+'</b><span>'+esc(l)+'</span></div>'}
+function stat(n,l,k){return '<div class="stat"><b'+(k?' data-r="'+k+'"':"")+'>'+n+'</b><span>'+esc(l)+'</span></div>'}
 
 /* ---------- 집계 ---------- */
 function songAgg(rs){
@@ -219,10 +334,10 @@ sum:function(rs){
   var h='<div class="cards">'+stat(evs.length,"기록된 예배")+stat(songs.length,"서로 다른 곡")+stat(played,"곡 연주 누계")+stat(apps,"연주·밴드 신청")+stat(ppl.length,"참여자(번호 기준)")+stat(rs.filter(function(r){return r.type==="pray"&&r.status!=="rejected"}).length,"기도 신청")+stat(money(inc),"수입")+stat(money(exp),"지출")+stat('<span class="'+(inc-exp>=0?"in":"out")+'">'+money(inc-exp)+'</span>',"잔액")+'</div>';
   h+='<div class="grid2"><div class="panel"><h2>가장 많이 찬양한 곡</h2>'+bars(songs.slice().sort(function(a,b){return b.played-a.played}).filter(function(s){return s.played}).slice(0,8).map(function(s){return [s.song,s.played]}),function(n){return n+"회"})+'</div>'+
    '<div class="panel"><h2>가장 많이 신청받은 곡</h2>'+bars(songs.slice().sort(function(a,b){return b.apps-a.apps}).filter(function(s){return s.apps}).slice(0,8).map(function(s){return [s.song,s.apps]}),function(n){return n+"건"})+'</div>'+
-   '<div class="panel"><h2>가장 로열한 참여자 (점수)</h2>'+bars(ppl.slice().sort(function(a,b){return b.score-a.score}).filter(function(p){return p.score}).slice(0,8).map(function(p){return [p.name+(p.org?" · "+p.org:""),p.score]}),function(n){return n+"점"})+'</div>'+
-   '<div class="panel"><h2>연주를 가장 많이 한 사람</h2>'+bars(ppl.slice().sort(function(a,b){return b.perf-a.perf}).filter(function(p){return p.perf}).slice(0,8).map(function(p){return [p.name,p.perf]}),function(n){return n+"회"})+'</div></div>';
+   '<div class="panel"><h2>가장 로열한 참여자 (점수)</h2>'+bars(ppl.slice().sort(function(a,b){return b.score-a.score}).filter(function(p){return p.score}).slice(0,8).map(function(p){return [p.name+(p.org?" · "+p.org:""),p.score]}),function(n){return n+"점"},"n")+'</div>'+
+   '<div class="panel"><h2>연주를 가장 많이 한 사람</h2>'+bars(ppl.slice().sort(function(a,b){return b.perf-a.perf}).filter(function(p){return p.perf}).slice(0,8).map(function(p){return [p.name,p.perf]}),function(n){return n+"회"},"n")+'</div></div>';
   h+='<div class="panel"><h2>예배별 종합</h2>'+table("events",[
-    {k:"date",l:"날짜"},{k:"preacher",l:"설교자"},{k:"title",l:"설교 제목"},{k:"passage",l:"말씀"},
+    {k:"date",l:"날짜"},{k:"preacher",r:"n",l:"설교자"},{k:"title",l:"설교 제목"},{k:"passage",r:"b",l:"말씀"},
     {k:"songs",l:"곡",num:1},{k:"apps",l:"신청",num:1},{k:"n",l:"연주자",num:1},{k:"pray",l:"기도",num:1},{k:"guests",l:"참석 신청",num:1},
     {k:"inc",l:"수입",num:1,f:function(v){return v?money(v):""}},{k:"exp",l:"지출",num:1,f:function(v){return v?money(v):""}}],evs,{h:420})+'</div>';
   return h;
@@ -230,52 +345,64 @@ sum:function(rs){
 songs:function(rs){
   var list=songAgg(rs);
   var top=list.slice().sort(function(a,b){return b.played-a.played})[0],req=list.slice().sort(function(a,b){return b.apps-a.apps})[0];
-  var h='<div class="cards">'+stat(list.length,"서로 다른 곡")+stat(top&&top.played?esc(top.song):"-","가장 많이 찬양한 곡"+(top&&top.played?" ("+top.played+"회)":""))+stat(req&&req.apps?esc(req.song):"-","가장 많이 신청받은 곡"+(req&&req.apps?" ("+req.apps+"건)":""))+'</div>';
+  var h='<div class="cards">'+stat(list.length,"서로 다른 곡")+stat(top&&top.played?esc(top.song):"-","가장 많이 찬양한 곡"+(top&&top.played?" ("+top.played+"회)":""),"s")+stat(req&&req.apps?esc(req.song):"-","가장 많이 신청받은 곡"+(req&&req.apps?" ("+req.apps+"건)":""),"s")+'</div>';
   h+=table("songs",[
-    {k:"song",l:"곡"},{k:"played",l:"함께 찬양한 횟수",num:1},{k:"apps",l:"신청",num:1},{k:"conf",l:"확정",num:1},{k:"drop",l:"취소·밀림",num:1},{k:"who",l:"신청자 수",num:1},
-    {k:"houseN",l:"하우스밴드 연주",num:1},{k:"key",l:"키"},{k:"sections",l:"자리"},{k:"first",l:"처음"},{k:"last",l:"마지막"}],list,{h:640});
+    {k:"song",r:"s",l:"곡"},{k:"played",l:"함께 찬양한 횟수",num:1},{k:"apps",l:"신청",num:1},{k:"conf",l:"확정",num:1},{k:"drop",l:"취소·밀림",num:1},{k:"who",l:"신청자 수",num:1},
+    {k:"houseN",l:"하우스밴드 연주",num:1},{k:"key",l:"키"},{k:"sections",l:"자리",tr:1},{k:"first",l:"처음"},{k:"last",l:"마지막"}],list,{h:640});
   return h;
 },
 people:function(rs){
   var list=peopleAgg(rs);
   return '<div class="cards">'+stat(list.length,"참여자")+stat(list.filter(function(p){return p.perf>=2}).length,"2회 이상 연주")+stat(list.filter(function(p){return p.perf===1}).length,"첫 연주 1회")+'</div>'+
   table("people",[
-    {k:"name",l:"이름"},{k:"org",l:"소속"},{k:"phone",l:"전화번호",f:phoneFmt},{k:"perf",l:"연주(확정)",num:1},{k:"apps",l:"신청 포함",num:1},{k:"nSongs",l:"곡 수",num:1},
+    {k:"name",r:"n",l:"이름"},{k:"org",r:"o",l:"소속"},{k:"phone",l:"전화번호",f:phoneFmt},{k:"perf",l:"연주(확정)",num:1},{k:"apps",l:"신청 포함",num:1},{k:"nSongs",l:"곡 수",num:1},
     {k:"pray",l:"기도",num:1},{k:"staff",l:"스태프",num:1},{k:"sermon",l:"설교",num:1},{k:"score",l:"점수",num:1},{k:"first",l:"처음"},{k:"last",l:"마지막"}],list,{h:640})+
   '<p class="meta">점수(시안) = 연주 확정 3점 + 서로 다른 곡 1점 + 스태프 지원 2점 + 기도 신청 1점. 회중으로만 참석한 분은 번호를 받지 않아 집계되지 않습니다.</p>';
 },
 sermon:function(rs){
-  var sv=rs.filter(function(r){return r.type==="service"}).map(function(r){var x=ex(r);return {date:ymd(r.event),preacher:r.name,phone:r.phone,title:r.song,passage:x.passage||"",verse:x.verse||"",topics:x.topics||"",guests:x.guests==null?"":x.guests,kind:r.status==="guest"?"초청":"담임"}});
+  var sv=rs.filter(function(r){return r.type==="service"}).map(function(r){var x=ex(r);return {date:ymd(r.event),preacher:r.name,phone:r.phone,title:r.song,passage:x.passage||"",verse:x.verse||"",topics:x.topics||"",guests:x.guests==null?"":x.guests,kind:r.status}});
   var by={};sv.forEach(function(s){if(s.preacher)by[s.preacher]=(by[s.preacher]||0)+1});
-  return '<div class="grid2"><div class="panel"><h2>설교자별 횟수</h2>'+bars(Object.keys(by).map(function(k){return [k,by[k]]}).sort(function(a,b){return b[1]-a[1]}),function(n){return n+"회"})+'</div></div>'+
-   table("sermon",[{k:"date",l:"날짜"},{k:"preacher",l:"설교자"},{k:"phone",l:"전화번호",f:phoneFmt},{k:"kind",l:"구분"},{k:"title",l:"설교 제목"},{k:"passage",l:"말씀"},{k:"verse",l:"기도 연결 말씀"},{k:"topics",l:"특별 기도제목"},{k:"guests",l:"참석 신청",num:1}],sv,{h:520});
+  return '<div class="grid2"><div class="panel"><h2>설교자별 횟수</h2>'+bars(Object.keys(by).map(function(k){return [k,by[k]]}).sort(function(a,b){return b[1]-a[1]}),function(n){return n+"회"},"n")+'</div></div>'+
+   table("sermon",[{k:"date",l:"날짜"},{k:"preacher",r:"n",l:"설교자"},{k:"phone",l:"전화번호",f:phoneFmt},{k:"kind",l:"구분",tr:1},{k:"title",l:"설교 제목"},{k:"passage",r:"b",l:"말씀"},{k:"verse",r:"b",l:"기도 연결 말씀"},{k:"topics",l:"특별 기도제목"},{k:"guests",l:"참석 신청",num:1}],sv,{h:520});
 },
 pray:function(rs){
   var pr=rs.filter(function(r){return r.type==="pray"}).map(function(r){var x=ex(r);return {date:ymd(r.event||r.created),name:r.name,anon:x.anon?"익명":"",phone:r.phone,text:x.text||"",status:r.status}});
   var wc=words(pr.filter(function(p){return p.status!=="rejected"}).map(function(p){return p.text}));
   return '<div class="cards">'+stat(pr.length,"기도 신청")+stat(pr.filter(function(p){return p.anon}).length,"익명 신청")+stat(Object.keys(pr.reduce(function(a,p){if(p.phone)a[p.phone]=1;return a},{})).length,"신청한 사람")+'</div>'+
-   '<div class="panel"><h2>자주 나온 말</h2>'+bars(wc)+'<p class="meta">기도 내용에서 두 글자 이상 단어를 단순히 센 값입니다. 조사를 완벽히 거르지는 못합니다.</p></div>'+
-   table("pray",[{k:"date",l:"날짜"},{k:"name",l:"이름"},{k:"anon",l:"공개",f:function(v){return v?"익명 신청":"공개"}},{k:"phone",l:"전화번호",f:phoneFmt},{k:"text",l:"기도 내용"},{k:"status",l:"상태"}],pr,{h:520})+
+   '<div class="panel"><h2>자주 나온 말</h2>'+bars(wc,null,"x")+'<p class="meta">기도 내용에서 두 글자 이상 단어를 단순히 센 값입니다. 조사를 완벽히 거르지는 못합니다.</p></div>'+
+   table("pray",[{k:"date",l:"날짜"},{k:"name",r:"n",l:"이름"},{k:"anon",ui:1,l:"공개",f:function(v){return v?"익명 신청":"공개"}},{k:"phone",l:"전화번호",f:phoneFmt},{k:"text",l:"기도 내용"},{k:"status",l:"상태",tr:1}],pr,{h:520})+
    '<p class="meta">익명으로 신청한 기도는 앱에서 이름이 공개되지 않습니다. 이 화면은 운영진만 보므로 이름이 보입니다.</p>';
 },
 money:function(rs){
-  var m=rs.filter(function(r){return r.type==="money"}).map(function(r){var x=ex(r),a=+x.amount||0;return {date:ymd(r.event),kind:r.status==="in"?"수입":"지출",cat:r.role,amount:a,signed:r.status==="in"?a:-a,name:r.name,memo:x.memo||""}});
+  var m=rs.filter(function(r){return r.type==="money"}).map(function(r){var x=ex(r),a=+x.amount||0;return {date:ymd(r.event),kind:r.status,cat:r.role,amount:a,signed:r.status==="in"?a:-a,name:r.name,memo:x.memo||""}});
   var inc=0,exp=0,cat={},mon={};
-  m.forEach(function(r){if(r.kind==="수입")inc+=r.amount;else exp+=r.amount;var c=r.kind+" · "+r.cat;cat[c]=(cat[c]||0)+r.amount;var k=r.date.slice(0,7);mon[k]=(mon[k]||0)+r.signed});
+  m.forEach(function(r){if(r.kind==="in")inc+=r.amount;else exp+=r.amount;var c=D(r.kind)+" · "+D(r.cat);cat[c]=(cat[c]||0)+r.amount;var k=r.date.slice(0,7);mon[k]=(mon[k]||0)+r.signed});
   return '<div class="cards">'+stat(money(inc),"수입")+stat(money(exp),"지출")+stat('<span class="'+(inc-exp>=0?"in":"out")+'">'+money(inc-exp)+'</span>',"잔액")+stat(m.length,"기록")+'</div>'+
-   '<div class="grid2"><div class="panel"><h2>분류별 합계</h2>'+bars(Object.keys(cat).map(function(k){return [k,cat[k]]}).sort(function(a,b){return b[1]-a[1]}),money)+'</div>'+
-   '<div class="panel"><h2>월별 순수입</h2>'+bars(Object.keys(mon).sort().map(function(k){return [k,Math.abs(mon[k])]}),function(v){return money(v)})+'<p class="meta">막대는 금액의 크기만 보여 줍니다. 부호는 아래 표에서 확인하세요.</p></div></div>'+
-   table("money",[{k:"date",l:"날짜"},{k:"kind",l:"구분",f:function(v){return '<span class="chip '+(v==="수입"?"ok":"bad")+'">'+v+'</span>'},html:1},{k:"cat",l:"분류"},{k:"amount",l:"금액",num:1,f:function(v){return money(v)}},{k:"name",l:"이름"},{k:"memo",l:"메모"}],m,{h:480})+
+   '<div class="grid2"><div class="panel"><h2>분류별 합계</h2>'+bars(Object.keys(cat).map(function(k){return [k,cat[k]]}).sort(function(a,b){return b[1]-a[1]}),money,"x")+'</div>'+
+   '<div class="panel"><h2>월별 순수입</h2>'+bars(Object.keys(mon).sort().map(function(k){return [k,Math.abs(mon[k])]}),function(v){return money(v)},"x")+'<p class="meta">막대는 금액의 크기만 보여 줍니다. 부호는 아래 표에서 확인하세요.</p></div></div>'+
+   table("money",[{k:"date",l:"날짜"},{k:"kind",l:"구분",tr:1,f:function(v,r){return '<span class="chip '+(r.kind==="in"?"ok":"bad")+'">'+esc(v)+'</span>'},html:1},{k:"cat",l:"분류",tr:1},{k:"amount",l:"금액",num:1,f:function(v){return money(v)}},{k:"name",r:"n",l:"이름"},{k:"memo",l:"메모"}],m,{h:480})+
    '<p class="meta">금액은 앱의 관리 화면에서 입력한 값입니다. 정정은 시트의 Records 탭에서 같은 줄을 고치세요. 세무·영수증용 장부가 아니라 운영 현황 통계입니다.</p>';
+},
+spell:function(rs){
+  var seen={},rowsx=[];
+  function add(v,k,label){v=String(v||"").trim();if(!v||!/[가-힣]/.test(v)||seen[k+v])return;seen[k+v]=1;rowsx.push({ko:v,k:k,label:label,auto:rom0(v,k,false),ovr:OVR[v]||""})}
+  R.forEach(function(r){if(r.name)add(r.name,"n","이름");if(r.org)add(r.org,"o","소속");if(r.song&&/^(song|perf|band)$/.test(r.type))add(r.song,"s","곡")});
+  var ord={n:0,o:1,s:2};rowsx.sort(function(a,b){return ord[a.k]-ord[b.k]||a.ko.localeCompare(b.ko,"ko")});
+  var f=q();if(f)rowsx=rowsx.filter(function(x){return x.ko.toLowerCase().indexOf(f)>-1||x.auto.toLowerCase().indexOf(f)>-1||x.ovr.toLowerCase().indexOf(f)>-1});
+  return '<div class="panel"><h2>표기 사전</h2><p class="meta">영문 화면에서 이름·소속·곡명을 어떻게 쓸지 정합니다. 비워 두면 자동 로마자 표기가 쓰입니다. 이 설정은 이 브라우저에만 저장됩니다.</p>'+
+   '<div class="tools"><span class="count" style="margin-right:auto">'+rowsx.length+'개 기록</span><button class="sec" data-ovrcopy="1">JSON 복사</button></div>'+
+   '<div class="wrap" style="max-height:640px"><table><thead><tr><th>종류</th><th>한국어</th><th>자동 표기</th><th>영문 표기</th></tr></thead><tbody>'+
+   rowsx.map(function(x){return '<tr><td class="ui">'+x.label+'</td><td>'+esc(x.ko)+'</td><td>'+esc(x.auto)+'</td><td><input type="text" data-ovr="'+esc(x.ko)+'" value="'+esc(x.ovr)+'" placeholder="'+esc(x.auto)+'" style="width:100%;min-width:180px"></td></tr>'}).join("")+'</tbody></table></div></div>';
 },
 all:function(rs){
   var list=rs.map(function(r){var x=ex(r);return {type:r.type,event:ymd(r.event),name:r.name,phone:r.phone,org:r.org,song:r.song,role:r.role,status:r.status,ord:r.ord,updated:ymd(r.updated),extra:r.type==="pray"?(x.text||""):(r.type==="money"?(x.amount+" "+(x.memo||"")):r.extra)}});
-  return table("all",[{k:"type",l:"종류"},{k:"event",l:"날짜"},{k:"name",l:"이름"},{k:"phone",l:"전화번호",f:phoneFmt},{k:"org",l:"소속"},{k:"song",l:"곡·제목"},{k:"role",l:"파트·분류"},{k:"status",l:"상태"},{k:"ord",l:"몇 번째",num:1},{k:"extra",l:"내용"},{k:"updated",l:"수정"}],list,{h:700});
+  return table("all",[{k:"type",l:"종류",tr:1},{k:"event",l:"날짜"},{k:"name",r:"n",l:"이름"},{k:"phone",l:"전화번호",f:phoneFmt},{k:"org",r:"o",l:"소속"},{k:"song",r:"s",l:"곡·제목"},{k:"role",l:"파트·분류",tr:1},{k:"status",l:"상태",tr:1},{k:"ord",l:"몇 번째",num:1},{k:"extra",l:"내용"},{k:"updated",l:"수정"}],list,{h:700});
 }};
 function render(){
   Array.prototype.forEach.call($("tabs").children,function(b){b.setAttribute("aria-selected",b.dataset.t===tab)});
   var rs=rows();
   $("view").innerHTML=R.length?V[tab](rs):'<div class="panel meta">아직 기록이 없습니다. 앱에서 신청이 들어오면 여기에 쌓입니다.</div>';
+  localize($("view"));
 }
 
 /* ---------- 예시 데이터 ---------- */
@@ -303,22 +430,29 @@ function demoRows(){
 
 /* ---------- 이벤트 ---------- */
 $("go").onclick=function(){
-  var k=$("key").value.trim();if(!k){$("gerr").textContent="관리 키를 입력해 주세요.";return}
-  if(!API){$("gerr").textContent="아직 서버 주소(API)가 설정되지 않았습니다. 설치방법 5단계를 먼저 해 주세요.";return}
-  $("gerr").textContent="불러오는 중…";
+  var k=$("key").value.trim();if(!k){$("gerr").textContent=T("관리 키를 입력해 주세요.");return}
+  if(!API){$("gerr").textContent=T("아직 서버 주소(API)가 설정되지 않았습니다. 설치방법 5단계를 먼저 해 주세요.");return}
+  $("gerr").textContent=T("불러오는 중…");
   load(k,function(err){if(err){$("gerr").textContent=err;return}try{sessionStorage.setItem("wp-admin-key",k)}catch(e){}start()});
 };
 $("key").onkeydown=function(e){if(e.key==="Enter")$("go").click()};
 $("demo").onclick=function(){demo=true;$("demobar").hidden=false;R=demoRows();start()};
 $("reload").onclick=function(){if(demo){R=demoRows();render();return}var k="";try{k=sessionStorage.getItem("wp-admin-key")||""}catch(e){}load(k,function(err){if(err){alert(err);return}render()})};
+$("lang").textContent=EN?"한국어":"English";
+$("lang").onclick=function(){try{localStorage.setItem("wp-lang",EN?"ko":"en");if(demo)sessionStorage.setItem("wp-demo","1")}catch(e){}location.reload()};
 $("q").oninput=render;$("yr").onchange=render;
 $("tabs").onclick=function(e){var b=e.target.closest("[data-t]");if(!b)return;tab=b.dataset.t;render()};
 $("view").onclick=function(e){
   var th=e.target.closest("[data-sort]");
   if(th){var id=th.dataset.sort,k=th.dataset.k,s=sortBy[id]||{};var num=TBL[id].cols.find(function(c){return c.k===k}).num;sortBy[id]=s.k===k?{k:k,d:-s.d}:{k:k,d:num?-1:1};render();return}
   var c=e.target.closest("[data-csv]");if(c)csv(c.dataset.csv);
+  if(e.target.closest("[data-ovrcopy]")){var j=JSON.stringify(OVR,null,1);try{navigator.clipboard.writeText(j);e.target.textContent=T("복사했습니다.")}catch(x){prompt("JSON",j)}}
 };
-if(/[?&]demo\b/.test(location.search))$("demo").click();
+$("view").onchange=function(e){var i=e.target.closest("[data-ovr]");if(!i)return;var k=i.getAttribute("data-ovr"),v=i.value.trim();if(v)OVR[k]=v;else delete OVR[k];try{localStorage.setItem("wp-ovr",JSON.stringify(OVR))}catch(x){}};
+document.documentElement.lang=EN?"en":"ko";
+if(EN){document.title=T("워십플러스 종합 통계");localize(document.querySelector("header"));localize($("gate"));localize($("app"));localize($("demobar"))}
+var wasDemo=false;try{wasDemo=sessionStorage.getItem("wp-demo")==="1";sessionStorage.removeItem("wp-demo")}catch(e){}
+if(/[?&]demo\b/.test(location.search)||wasDemo)$("demo").click();
 else{var sk="";try{sk=sessionStorage.getItem("wp-admin-key")||""}catch(e){}if(sk&&API){$("key").value=sk;$("go").click()}}
 })();
 </script>
