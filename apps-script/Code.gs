@@ -21,13 +21,15 @@ var REC = 'Records';
 var RANK = 'Ranking';
 var HEAD = ['id', 'type', 'created', 'updated', 'event', 'phone', 'name', 'org', 'song', 'role', 'status', 'ord', 'extra'];
 // type: perf(개인 연주) | band(밴드 대표) | pray(기도 신청: extra={text,anon}) | staff(스태프 지원)
+//       wish(+찬양잼에서 연주하고 싶은 곡: song=곡명, role=파트, extra={key,note}, status=pending(희망)|confirmed(채택)|rejected(삭제))
+//       ※ 여는 찬양은 한 팀이 모든 곡을 섬기므로, 팀 한 곳이 곡마다 band 행을 만듭니다(id가 b123, b123.2, b123.3). '.숫자'로 끝나는 행은 곡별 통계에만 쓰고 사람별 횟수에서는 한 번만 셉니다.
 //       song(예배·+찬양잼에 올라간 곡)   | service(그날 설교자·설교 제목·말씀·참석 수)
 //       money(재정: status=in 수입 / out 지출, role=분류, extra={amount,memo})
 //       ※ song · service · money 는 관리자 전용(관리 키 필요)
 // status: pending | confirmed | cancelled | rejected | bumped
 //         (song: house | pending | confirmed, service: default | guest, money: in | out)
 
-var TYPES = /^(perf|band|pray|staff|song|service|money)$/;
+var TYPES = /^(perf|band|pray|staff|song|service|money|wish)$/;
 var ADMIN_TYPES = /^(song|service|money)$/;
 
 /** 처음 한 번 실행: 탭과 머리글을 만듭니다. */
@@ -121,7 +123,7 @@ function doGet(e) {
   if (q.action === 'count') { // (대기+확정) 연주 횟수, q.skip 은 방금 신청한 항목 제외
     var p = digits_(q.phone), n = 0;
     readAll_().forEach(function (r) {
-      if ((r[1] === 'perf' || r[1] === 'band') && digits_(r[5]) === p && r[0] !== q.skip && (r[10] === 'pending' || r[10] === 'confirmed')) n++;
+      if ((r[1] === 'perf' || r[1] === 'band') && digits_(r[5]) === p && r[0] !== q.skip && !/\.\d+$/.test(String(r[0])) && (r[10] === 'pending' || r[10] === 'confirmed')) n++;
     });
     return out_({ ok: true, n: n });
   }
@@ -130,15 +132,16 @@ function doGet(e) {
     var S = {}, now = new Date();
     readAll_().forEach(function (r) {
       var t = r[8]; if (!t) return;
-      var k = norm_(t), o = S[k] || (S[k] = { t: t, events: {}, req: 0, last: '' });
+      var k = norm_(t), o = S[k] || (S[k] = { t: t, events: {}, req: 0, wish: 0, last: '' });
       if (r[1] === 'song') {
         var ev = String(r[4] instanceof Date ? r[4].toISOString() : r[4]);
         var evd = new Date(ev);
         if (isNaN(evd) || evd <= now) { o.events[ev] = 1; if (ev > o.last) o.last = ev; }
       } else if ((r[1] === 'perf' || r[1] === 'band') && r[10] !== 'rejected') o.req++;
+      else if (r[1] === 'wish' && r[10] !== 'rejected') o.wish++;
     });
     var songs = {};
-    Object.keys(S).forEach(function (k) { songs[k] = { t: S[k].t, played: Object.keys(S[k].events).length, req: S[k].req, last: S[k].last }; });
+    Object.keys(S).forEach(function (k) { songs[k] = { t: S[k].t, played: Object.keys(S[k].events).length, req: S[k].req, wish: S[k].wish, last: S[k].last }; });
     return out_({ ok: true, songs: songs });
   }
 
@@ -183,8 +186,9 @@ function rebuildRanking_() {
     q.name = r[6] || q.name; q.org = r[7] || q.org;
     var st = r[10], live = st === 'pending' || st === 'confirmed';
     if (r[1] === 'perf' || r[1] === 'band') {
-      if (live) { q.all++; q.songs[r[8]] = 1; }
-      if (st === 'confirmed') q.perf++;
+      var sub = /\.\d+$/.test(String(r[0])); // 한 팀의 2·3번째 곡 행은 횟수에서 제외
+      if (live) { if (!sub) q.all++; q.songs[r[8]] = 1; }
+      if (st === 'confirmed' && !sub) q.perf++;
     } else if (r[1] === 'pray' && st !== 'rejected') q.pray++;
     else if (r[1] === 'staff' && st !== 'rejected' && st !== 'cancelled') q.staff++;
   });

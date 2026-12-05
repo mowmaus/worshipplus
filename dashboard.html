@@ -105,7 +105,7 @@ var UI={
 "CSV 내려받기":"Download CSV","해당하는 기록이 없습니다.":"No matching records.","기록이 없습니다.":"No records.",
 "아직 기록이 없습니다. 앱에서 신청이 들어오면 여기에 쌓입니다.":"No records yet. Applications from the app will collect here.",
 "기록된 예배":"Services recorded","서로 다른 곡":"Distinct songs","곡 연주 누계":"Song plays (total)","연주·밴드 신청":"Performer / band applications","참여자(번호 기준)":"Participants (by phone no.)","기도 신청":"Prayer requests","수입":"Income","지출":"Expenses","잔액":"Balance",
-"가장 많이 찬양한 곡":"Most-praised song","가장 많이 신청받은 곡":"Most-requested song","가장 로열한 참여자 (점수)":"Most loyal participants (score)","연주를 가장 많이 한 사람":"Most performances","예배별 종합":"Summary by service",
+"가장 많이 찬양한 곡":"Most-praised song","연주 희망이 많은 곡":"Songs people most want to play","연주 희망 1위":"Top song request to play","연주 희망":"Play requests","가장 많이 신청받은 곡":"Most-requested song","가장 로열한 참여자 (점수)":"Most loyal participants (score)","연주를 가장 많이 한 사람":"Most performances","예배별 종합":"Summary by service",
 "날짜":"Date","설교자":"Preacher","설교 제목":"Sermon title","말씀":"Scripture","신청":"Applications","연주자":"Performers","참석 신청":"Attendance RSVPs",
 "함께 찬양한 횟수":"Times praised together","확정":"Confirmed","취소·밀림":"Cancelled / bumped","신청자 수":"Applicants","하우스밴드 연주":"House-band plays","키":"Key","자리":"Slot","처음":"First","마지막":"Last",
 "참여자":"Participants","2회 이상 연주":"2+ performances","첫 연주 1회":"First-time performers (1)","이름":"Name","소속":"Affiliation","전화번호":"Phone","연주(확정)":"Performed (confirmed)","신청 포함":"Incl. applications","곡 수":"Songs","스태프":"Staff","점수":"Score",
@@ -124,7 +124,7 @@ var UI={
 var BOOKS={"창세기":"Genesis","출애굽기":"Exodus","레위기":"Leviticus","민수기":"Numbers","신명기":"Deuteronomy","여호수아":"Joshua","사사기":"Judges","룻기":"Ruth","사무엘상":"1 Samuel","사무엘하":"2 Samuel","열왕기상":"1 Kings","열왕기하":"2 Kings","역대상":"1 Chronicles","역대하":"2 Chronicles","에스라":"Ezra","느헤미야":"Nehemiah","에스더":"Esther","욥기":"Job","시편":"Psalm","잠언":"Proverbs","전도서":"Ecclesiastes","아가":"Song of Songs","이사야":"Isaiah","예레미야":"Jeremiah","예레미야애가":"Lamentations","에스겔":"Ezekiel","다니엘":"Daniel","호세아":"Hosea","요엘":"Joel","아모스":"Amos","오바댜":"Obadiah","요나":"Jonah","미가":"Micah","나훔":"Nahum","하박국":"Habakkuk","스바냐":"Zephaniah","학개":"Haggai","스가랴":"Zechariah","말라기":"Malachi","마태복음":"Matthew","마가복음":"Mark","누가복음":"Luke","요한복음":"John","사도행전":"Acts","로마서":"Romans","고린도전서":"1 Corinthians","고린도후서":"2 Corinthians","갈라디아서":"Galatians","에베소서":"Ephesians","빌립보서":"Philippians","골로새서":"Colossians","데살로니가전서":"1 Thessalonians","데살로니가후서":"2 Thessalonians","디모데전서":"1 Timothy","디모데후서":"2 Timothy","디도서":"Titus","빌레몬서":"Philemon","히브리서":"Hebrews","야고보서":"James","베드로전서":"1 Peter","베드로후서":"2 Peter","요한일서":"1 John","요한이서":"2 John","요한삼서":"3 John","유다서":"Jude","요한계시록":"Revelation"};
 /* 코드·고정 용어: [한국어, English] */
 var DD={pending:["대기","Pending"],confirmed:["확정","Confirmed"],cancelled:["취소","Cancelled"],rejected:["거절","Rejected"],bumped:["밀림","Bumped"],house:["하우스밴드","House band"],guest:["초청","Guest"],"default":["담임","Senior pastor"],"in":["수입","Income"],out:["지출","Expense"],
- perf:["연주 신청","Performance"],band:["밴드 신청","Band"],pray:["기도 신청","Prayer"],staff:["스태프 지원","Staff"],song:["곡","Song"],service:["예배","Service"],money:["재정","Finance"],
+ perf:["연주 신청","Performance"],wish:["연주 희망곡","Song request"],band:["밴드 신청","Band"],pray:["기도 신청","Prayer"],staff:["스태프 지원","Staff"],song:["곡","Song"],service:["예배","Service"],money:["재정","Finance"],
  "키보디스트":["키보디스트","Keyboardist"],"신디사이저":["신디사이저","Synthesizer"],"일렉 기타리스트":["일렉 기타리스트","Electric guitarist"],"어쿠스틱 기타리스트":["어쿠스틱 기타리스트","Acoustic guitarist"],"어쿠스틱 기타":["어쿠스틱 기타","Acoustic guitar"],"베이시스트":["베이시스트","Bassist"],"베이스":["베이스","Bass"],"그 외 악기":["그 외 악기","Other instrument"],"찬양 인도":["찬양 인도","Worship leader"],"싱어":["싱어","Singer"],"보컬 (싱어)":["보컬 (싱어)","Vocals (singer)"],"음향 오퍼레이터":["음향 오퍼레이터","Sound operator"],
  "여는 찬양":["여는 찬양","Opening praise"],"+찬양잼":["+찬양잼","+Praise Jam"],
  "헌금":["헌금","Offering"],"후원":["후원","Donation"],"장비":["장비","Equipment"],"장소":["장소","Venue"],"음향·영상":["음향·영상","Sound & video"],"홍보":["홍보","Promotion"],"식음료":["식음료","Food & drink"],"기타":["기타","Other"]};
@@ -136,9 +136,10 @@ function T(s){
   if((m=/^(\d+)개 기록(?: \(전체 (\d+)\))?$/.exec(s)))return m[1]+" records"+(m[2]?" (of "+m[2]+")":"");
   if((m=/^(\d+)회$/.exec(s)))return m[1]+(m[1]==="1"?" time":" times");
   if((m=/^(\d+)건$/.exec(s)))return m[1]+(m[1]==="1"?" request":" requests");
+  if((m=/^(\d+)명$/.exec(s)))return m[1]+(m[1]==="1"?" person":" people");
   if((m=/^(\d+)점$/.exec(s)))return m[1]+" pts";
   if((m=/^(\d{4})년$/.exec(s)))return m[1];
-  if((m=/^(.+) \((\d+)(회|건)\)$/.exec(s)))return T(m[1])+" ("+m[2]+(m[3]==="회"?" times":" requests")+")";
+  if((m=/^(.+) \((\d+)(회|건|명)\)$/.exec(s)))return T(m[1])+" ("+m[2]+(m[3]==="회"?" times":m[3]==="명"?" people":" requests")+")";
   return s;
 }
 /* 로마자 표기 (국어의 로마자 표기법 기준, 이름은 글자별) */
@@ -235,7 +236,7 @@ function buildAlt(){ALT={};R.forEach(function(r){var a=ex(r).alt;if(a&&r.name)AL
 var trKick=false;
 function songTr(){
   if(demo||trKick)return;
-  var seen={},todo=[];R.forEach(function(r){var t=r.song;if(t&&/^(song|perf|band)$/.test(r.type)&&hasHg(t)&&!seen[t]&&TRC["ko:"+t]==null){seen[t]=1;todo.push(t)}});
+  var seen={},todo=[];R.forEach(function(r){var t=r.song;if(t&&/^(song|perf|band|wish)$/.test(r.type)&&hasHg(t)&&!seen[t]&&TRC["ko:"+t]==null){seen[t]=1;todo.push(t)}});
   todo=todo.slice(0,12);if(!todo.length)return;
   trKick=true;var left=todo.length,got=false;
   todo.forEach(function(t){
@@ -289,16 +290,19 @@ function bars(items,fmt,kind){
 function stat(n,l,k){return '<div class="stat"><b'+(k?' data-r="'+k+'"':"")+'>'+n+'</b><span>'+esc(l)+'</span></div>'}
 
 /* ---------- 집계 ---------- */
+function subRow(r){return /\.\d+$/.test(String(r.id||""))}
 function songAgg(rs){
   var M={};
   rs.forEach(function(r){
-    if(!r.song||!/^(song|perf|band)$/.test(r.type))return;
-    var k=nt(r.song),o=M[k]||(M[k]={song:r.song,played:0,houseN:0,apps:0,conf:0,drop:0,people:{},first:"",last:"",key:"",sec:{},_ev:{}});
+    if(!r.song||!/^(song|perf|band|wish)$/.test(r.type))return;
+    var k=nt(r.song),o=M[k]||(M[k]={song:r.song,played:0,houseN:0,apps:0,conf:0,drop:0,people:{},wish:0,wishers:{},first:"",last:"",key:"",sec:{},_ev:{}});
     if(r.type==="song"){
       var ev=ymd(r.event);
       if(isPast(r.event)&&!o._ev[ev]){o._ev[ev]=1;o.played++;if(r.status==="house")o.houseN++}
       if(isPast(r.event)){if(!o.first||ev<o.first)o.first=ev;if(!o.last||ev>o.last)o.last=ev}
       var x=ex(r);if(x.key)o.key=x.key;o.sec[r.role]=(o.sec[r.role]||0)+1;
+    }else if(r.type==="wish"){
+      if(r.status!=="rejected"){o.wish++;if(r.phone)o.wishers[r.phone]=1}
     }else if(r.type==="perf"||r.type==="band"){
       if(r.status==="rejected")return;
       o.apps++;if(r.status==="confirmed")o.conf++;if(r.status==="cancelled"||r.status==="bumped")o.drop++;
@@ -315,7 +319,7 @@ function peopleAgg(rs){
     if(r.type==="service"&&!r.name)return;
     var p=who(r);p.name=r.name||p.name;p.org=r.org||p.org;
     var d=ymd(r.event||r.created);if(d){if(!p.first||d<p.first)p.first=d;if(!p.last||d>p.last)p.last=d}
-    if(r.type==="perf"||r.type==="band"){if(LIVE[r.status]){p.apps++;if(r.song)p.songs[nt(r.song)]=1}if(r.status==="confirmed")p.perf++}
+    if(r.type==="perf"||r.type==="band"){if(LIVE[r.status]){if(!subRow(r))p.apps++;if(r.song)p.songs[nt(r.song)]=1}if(r.status==="confirmed"&&!subRow(r))p.perf++}
     else if(r.type==="pray"&&r.status!=="rejected")p.pray++;
     else if(r.type==="staff"&&r.status!=="rejected"&&r.status!=="cancelled")p.staff++;
     else if(r.type==="service")p.sermon++;
@@ -330,7 +334,7 @@ function eventAgg(rs){
     var e=ev(r),x=ex(r);
     if(r.type==="service"){e.preacher=r.name;e.title=r.song;e.passage=x.passage||"";if(x.guests!=null)e.guests=x.guests}
     else if(r.type==="song")e.songs++;
-    else if(r.type==="perf"||r.type==="band"){if(LIVE[r.status]){e.apps++;e.people[r.phone]=1}}
+    else if(r.type==="perf"||r.type==="band"){if(LIVE[r.status]){if(!subRow(r))e.apps++;e.people[r.phone]=1}}
     else if(r.type==="pray"&&r.status!=="rejected")e.pray++;
     else if(r.type==="money"){var a=+x.amount||0;if(r.status==="in")e.inc+=a;else e.exp+=a}
   });
@@ -349,11 +353,12 @@ function words(texts){
 var V={
 sum:function(rs){
   var songs=songAgg(rs),ppl=peopleAgg(rs),evs=eventAgg(rs);
-  var played=songs.reduce(function(a,s){return a+s.played},0),apps=rs.filter(function(r){return (r.type==="perf"||r.type==="band")&&LIVE[r.status]}).length;
+  var played=songs.reduce(function(a,s){return a+s.played},0),apps=rs.filter(function(r){return (r.type==="perf"||r.type==="band")&&LIVE[r.status]&&!subRow(r)}).length;
   var inc=0,exp=0;rs.forEach(function(r){if(r.type==="money"){var a=+ex(r).amount||0;if(r.status==="in")inc+=a;else exp+=a}});
   var h='<div class="cards">'+stat(evs.length,"기록된 예배")+stat(songs.length,"서로 다른 곡")+stat(played,"곡 연주 누계")+stat(apps,"연주·밴드 신청")+stat(ppl.length,"참여자(번호 기준)")+stat(rs.filter(function(r){return r.type==="pray"&&r.status!=="rejected"}).length,"기도 신청")+stat(money(inc),"수입")+stat(money(exp),"지출")+stat('<span class="'+(inc-exp>=0?"in":"out")+'">'+money(inc-exp)+'</span>',"잔액")+'</div>';
   h+='<div class="grid2"><div class="panel"><h2>가장 많이 찬양한 곡</h2>'+bars(songs.slice().sort(function(a,b){return b.played-a.played}).filter(function(s){return s.played}).slice(0,8).map(function(s){return [s.song,s.played]}),function(n){return n+"회"})+'</div>'+
    '<div class="panel"><h2>가장 많이 신청받은 곡</h2>'+bars(songs.slice().sort(function(a,b){return b.apps-a.apps}).filter(function(s){return s.apps}).slice(0,8).map(function(s){return [s.song,s.apps]}),function(n){return n+"건"})+'</div>'+
+   '<div class="panel"><h2>연주 희망이 많은 곡</h2>'+bars(songs.slice().sort(function(a,b){return b.wish-a.wish}).filter(function(s){return s.wish}).slice(0,8).map(function(s){return [s.song,s.wish]}),function(n){return n+"명"})+'</div>'+
    '<div class="panel"><h2>가장 로열한 참여자 (점수)</h2>'+bars(ppl.slice().sort(function(a,b){return b.score-a.score}).filter(function(p){return p.score}).slice(0,8).map(function(p){return [p.name+(p.org?" · "+p.org:""),p.score]}),function(n){return n+"점"},"n")+'</div>'+
    '<div class="panel"><h2>연주를 가장 많이 한 사람</h2>'+bars(ppl.slice().sort(function(a,b){return b.perf-a.perf}).filter(function(p){return p.perf}).slice(0,8).map(function(p){return [p.name,p.perf]}),function(n){return n+"회"},"n")+'</div></div>';
   h+='<div class="panel"><h2>예배별 종합</h2>'+table("events",[
@@ -364,10 +369,10 @@ sum:function(rs){
 },
 songs:function(rs){
   var list=songAgg(rs);
-  var top=list.slice().sort(function(a,b){return b.played-a.played})[0],req=list.slice().sort(function(a,b){return b.apps-a.apps})[0];
-  var h='<div class="cards">'+stat(list.length,"서로 다른 곡")+stat(top&&top.played?esc(top.song):"-","가장 많이 찬양한 곡"+(top&&top.played?" ("+top.played+"회)":""),"s")+stat(req&&req.apps?esc(req.song):"-","가장 많이 신청받은 곡"+(req&&req.apps?" ("+req.apps+"건)":""),"s")+'</div>';
+  var top=list.slice().sort(function(a,b){return b.played-a.played})[0],req=list.slice().sort(function(a,b){return b.apps-a.apps})[0],wt=list.slice().sort(function(a,b){return b.wish-a.wish})[0];
+  var h='<div class="cards">'+stat(list.length,"서로 다른 곡")+stat(top&&top.played?esc(top.song):"-","가장 많이 찬양한 곡"+(top&&top.played?" ("+top.played+"회)":""),"s")+stat(req&&req.apps?esc(req.song):"-","가장 많이 신청받은 곡"+(req&&req.apps?" ("+req.apps+"건)":""),"s")+stat(wt&&wt.wish?esc(wt.song):"-","연주 희망 1위"+(wt&&wt.wish?" ("+wt.wish+"명)":""),"s")+'</div>';
   h+=table("songs",[
-    {k:"song",r:"s",l:"곡"},{k:"played",l:"함께 찬양한 횟수",num:1},{k:"apps",l:"신청",num:1},{k:"conf",l:"확정",num:1},{k:"drop",l:"취소·밀림",num:1},{k:"who",l:"신청자 수",num:1},
+    {k:"song",r:"s",l:"곡"},{k:"played",l:"함께 찬양한 횟수",num:1},{k:"apps",l:"신청",num:1},{k:"wish",l:"연주 희망",num:1},{k:"conf",l:"확정",num:1},{k:"drop",l:"취소·밀림",num:1},{k:"who",l:"신청자 수",num:1},
     {k:"houseN",l:"하우스밴드 연주",num:1},{k:"key",l:"키"},{k:"sections",l:"자리",tr:1},{k:"first",l:"처음"},{k:"last",l:"마지막"}],list,{h:640});
   return h;
 },
@@ -406,7 +411,7 @@ money:function(rs){
 spell:function(rs){
   var seen={},rowsx=[];
   function add(v,k,label){v=String(v||"").trim();if(!v||!/[가-힣]/.test(v)||seen[k+v])return;seen[k+v]=1;rowsx.push({ko:v,k:k,label:label,auto:rom0(v,k,false),ovr:OVR[v]||""})}
-  R.forEach(function(r){if(r.name)add(r.name,"n","이름");if(r.org)add(r.org,"o","소속");if(r.song&&/^(song|perf|band)$/.test(r.type))add(r.song,"s","곡")});
+  R.forEach(function(r){if(r.name)add(r.name,"n","이름");if(r.org)add(r.org,"o","소속");if(r.song&&/^(song|perf|band|wish)$/.test(r.type))add(r.song,"s","곡")});
   var ord={n:0,o:1,s:2};rowsx.sort(function(a,b){return ord[a.k]-ord[b.k]||a.ko.localeCompare(b.ko,"ko")});
   var f=q();if(f)rowsx=rowsx.filter(function(x){return x.ko.toLowerCase().indexOf(f)>-1||x.auto.toLowerCase().indexOf(f)>-1||x.ovr.toLowerCase().indexOf(f)>-1});
   return '<div class="panel"><h2>표기 사전</h2><p class="meta">영문 화면에서 이름·소속·곡명을 어떻게 쓸지 정합니다. 비워 두면 자동 로마자 표기가 쓰입니다. 이 설정은 이 브라우저에만 저장됩니다.</p>'+
@@ -444,6 +449,7 @@ function demoRows(){
     add({type:"money",event:d,role:"헌금",status:"in",name:"",extra:JSON.stringify({amount:180+e*35,memo:"현장 헌금"})});
     add({type:"money",event:d,role:["장소","장비","음향·영상","식음료"][e%4],status:"out",name:"",extra:JSON.stringify({amount:60+e*20,memo:"예시 지출"})});
   }
+  [["Goodness of God",0],["Goodness of God",1],["Goodness of God",2],["Way Maker",3],["Way Maker",4],["주님 말씀하시면",5],["오직 예수",1]].forEach(function(w,i){var p=ppl[w[1]%ppl.length];add({type:"wish",event:"",phone:p[2],name:p[0],org:p[1],song:w[0],role:["키보디스트","어쿠스틱 기타","베이스","보컬 (싱어)","일렉 기타리스트"][i%5],status:i===5?"confirmed":"pending",extra:JSON.stringify({key:"",note:""})})});
   add({type:"staff",event:"",phone:ppl[1][2],name:ppl[1][0],org:ppl[1][1],song:"",role:"음향 오퍼레이터",status:"pending"});
   return out;
 }
