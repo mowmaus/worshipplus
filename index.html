@@ -1546,7 +1546,7 @@ function trServer(txt,from,cb){
   var key=from+":"+txt;if(TRC[key]!=null){cb(TRC[key]);return}
   if(!LOG_URL){cb("");return}
   fetch(LOG_URL+"?action=tr&token="+encodeURIComponent(LOG_TOKEN)+"&from="+from+"&q="+encodeURIComponent(txt)).then(function(r){return r.json()}).then(function(j){
-    if(j&&j.ok&&j.t&&(from==="en"||!hasHg(j.t))){TRC[key]=j.t;trcSave();cb(j.t)}else cb("")}).catch(function(){cb("")});
+    if(j&&j.ok&&j.t&&(from==="en"?hasHg(j.t):!hasHg(j.t))){TRC[key]=j.t;trcSave();cb(j.t)}else cb("")}).catch(function(){cb("")});
 }
 var altTimer=0;
 function altSuggest(){
@@ -1562,21 +1562,25 @@ document.addEventListener("input",function(e){
   if(t.id==="i-name"){clearTimeout(altTimer);altTimer=setTimeout(altSuggest,350)}
 });
 var SONGMAP={};
-function songTitles(){var a=[];try{S.prog.worship.forEach(function(w){if(w.title)a.push(w.title)});S.prog.all.songs.forEach(function(g){if(g.title)a.push(g.title)})}catch(e){}return a.filter(function(t,i){return hasHg(t)&&a.indexOf(t)===i})}
-function buildSongMap(){SONGMAP={};songTitles().forEach(function(t){var dr=TRC["ko:"+t];if(dr)SONGMAP[t]=S.lang==="en"?dr+" ("+t+")":t+" ("+dr+")"})}
-function applySongs(s){Object.keys(SONGMAP).forEach(function(t){if(s.indexOf(t)>-1&&s.indexOf(SONGMAP[t])<0)s=s.split(t).join(SONGMAP[t])});return s}
+function trKeyOf(t){return (hasHg(t)?"ko:":"en:")+t}
+function songTitles(){var a=[];try{S.prog.worship.forEach(function(w){if(w.title)a.push(w.title)});S.prog.all.songs.forEach(function(g){if(g.title)a.push(g.title)})}catch(e){}return a.filter(function(t,i){return /[가-힣A-Za-z]/.test(t)&&a.indexOf(t)===i})}
+function guestNames(){var a=[];try{(S.guests||[]).forEach(function(g){if(g.name&&g.name.length<=24)a.push(g.name)})}catch(e){}return a.filter(function(t,i){return /[가-힣A-Za-z]/.test(t)&&a.indexOf(t)===i})}
+var NODEMAP={};
+function mapFor(t){var dr=TRC[trKeyOf(t)];if(!dr)return null;if(hasHg(t))return S.lang==="en"?dr+" ("+t+")":t+" ("+dr+")";return S.lang!=="en"?t+" ("+dr+")":null}
+function buildSongMap(){SONGMAP={};NODEMAP={};songTitles().forEach(function(t){var m=mapFor(t);if(m)SONGMAP[t]=m});guestNames().forEach(function(t){var m=mapFor(t);if(m)NODEMAP[t]=m})}
+function applySongs(s){Object.keys(SONGMAP).forEach(function(t){if(s.indexOf(t)>-1&&s.indexOf(SONGMAP[t])<0)s=s.split(t).join(SONGMAP[t])});var tt=s.trim();if(NODEMAP[tt]&&s.indexOf(NODEMAP[tt])<0)s=s.replace(tt,NODEMAP[tt]);return s}
 function koSongs(root){
-  if(!root||!Object.keys(SONGMAP).length)return;
+  if(!root||!(Object.keys(SONGMAP).length||Object.keys(NODEMAP).length))return;
   var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null),n,nodes=[];while((n=w.nextNode()))nodes.push(n);
   nodes.forEach(function(x){if(inNoTr(x))return;var v=applySongs(x.nodeValue);if(v!==x.nodeValue)x.nodeValue=v});
 }
 var songKick=false;
 function songTrKick(){
   if(songKick||!LOG_URL)return;
-  var todo=songTitles().filter(function(t){return TRC["ko:"+t]==null}).slice(0,10);
+  var todo=songTitles().concat(guestNames()).filter(function(t){return TRC[trKeyOf(t)]==null&&(hasHg(t)||S.lang!=="en")}).slice(0,10);
   if(!todo.length)return;
   songKick=true;var left=todo.length,got=false;
-  todo.forEach(function(t){trServer(t,"ko",function(r){if(r)got=true;if(!r)TRC["ko:"+t]="";if(--left===0){songKick=false;if(got)render()}})});
+  todo.forEach(function(t){trServer(t,hasHg(t)?"ko":"en",function(r){if(r)got=true;if(!r)TRC[trKeyOf(t)]="";if(--left===0){songKick=false;if(got)render()}})});
 }
 function trEn(s){var l=S.lang;S.lang="en";var r=trText(s);S.lang=l;return r}
 function hasKo(s){return /[가-힣]/.test(s)}
