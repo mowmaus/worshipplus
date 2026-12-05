@@ -518,7 +518,7 @@ if(!S.staff.rolesV3){
   S.staff.rolesV3=true;
 }
 ensureSongs();
-function save(){try{localStorage.setItem("jam-night-demo-v3",JSON.stringify(S))}catch(e){}}
+function save(){try{localStorage.setItem("jam-night-demo-v3",JSON.stringify(S))}catch(e){}try{remoteSync()}catch(e){}}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function $(id){return document.getElementById(id)}
 function toast(m){var t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(toast._t);toast._t=setTimeout(function(){t.classList.remove("show")},2200)}
@@ -1547,6 +1547,42 @@ function render(){
   trDOM($("app"));trDOM($("nav"));
 }
 
+/* ===== 구글 시트 기록 (Apps Script) ===== */
+var LOG_URL="";            /* ← 설치방법.md 5단계의 웹앱 주소를 여기에 붙여 넣습니다 */
+var LOG_TOKEN="CHANGE-ME-TOKEN"; /* ← Code.gs 의 TOKEN 과 같은 값 */
+function remoteOrd(phone,id,cb){
+  if(!LOG_URL){cb(0);return}
+  var done=false,fin=function(n){if(done)return;done=true;cb(n)};
+  setTimeout(function(){fin(0)},2500);
+  try{
+    fetch(LOG_URL+"?action=count&token="+encodeURIComponent(LOG_TOKEN)+"&phone="+encodeURIComponent(digits(phone))+"&skip="+encodeURIComponent(id))
+      .then(function(r){return r.json()}).then(function(j){fin(j&&j.ok&&typeof j.n==="number"?j.n+1:0)}).catch(function(){fin(0)});
+  }catch(e){fin(0)}
+}
+function remoteItems(){
+  var a=[],ev=(S.sched&&S.sched.event)||"";
+  function it(id,type,p,name,org,song,role,st,ord){if(id&&digits(p)&&!/^61400000\d{3}$/.test(digits(p)))a.push({id:id,type:type,phone:digits(p),name:name,org:org||"",song:song||"",role:role||"",status:st,ord:ord||"",event:ev})}
+  S.prog.worship.forEach(function(w){var b=w.band;if(b)it(b.refId,"band",b.phone,b.rep,b.org,w.title,"여는 찬양 밴드",b.status,b.ord)});
+  S.prog.all.songs.forEach(function(sg){
+    var b=sg.band;if(b)it(b.refId,"band",b.phone,b.rep,b.org,sg.title,"+찬양잼 밴드",b.status,b.ord);
+    sg.signups.forEach(function(x){it(x.id,"perf",x.phone,x.name,x.org,sg.title,roleTitle(x.part,x.other),x.status,x.ord)});
+  });
+  (S.prog.prayer.requests||[]).concat(S.prog.prayer.next||[]).forEach(function(q){it(q.id,"pray",q.phone,q.name,"","","기도 신청",q.status)});
+  (S.staff.apps||[]).forEach(function(q){var r=S.staff.roles.find(function(x){return x.id===q.roleId});it(q.id,"staff",q.phone,q.name,q.org,"",r?r.name:"스태프",q.status==="active"?"pending":q.status)});
+  return a;
+}
+function remoteSync(){
+  if(!LOG_URL)return;
+  if(!S.sent)S.sent={};
+  var ch=false;
+  remoteItems().forEach(function(x){
+    var sig=x.status+"|"+x.ord;if(S.sent[x.id]===sig)return;
+    S.sent[x.id]=sig;ch=true;
+    try{fetch(LOG_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({token:LOG_TOKEN},x))}).catch(function(){delete S.sent[x.id]})}catch(e){delete S.sent[x.id]}
+  });
+  if(ch)try{localStorage.setItem("jam-night-demo-v3",JSON.stringify(S))}catch(e){}
+}
+
 /* ===== 참여 기록 (시안): 연주 N번째 · 연말 시상 · 로열 참여자 ===== */
 if(!Array.isArray(S.ledger))S.ledger=[];
 function ledStatus(){
@@ -1734,10 +1770,11 @@ function submitPart(sid,part){
   var o=readId(true);if(o.error){err.textContent=o.error;return}
   if(perfCount(o.phone)>=2){err.textContent=cyPer()+"에 연주 신청은 최대 2건까지입니다.";return}
   var x={id:rid("g"),part:part,other:other,name:o.name,alias:o.alias,hideOrg:o.hideOrg,org:o.org,phone:o.phone,status:"pending",prev:"",note:$("x-note").value.trim(),ts:Date.now()};
-  sg.signups.push(x);x.ord=ordinalOf(x.id);pushAnn(MSG.partApply(sg,x));
+  sg.signups.push(x);x.ord=ordinalOf(x.id);
   var rt=roleTitle(part,other);
+  remoteOrd(o.phone,x.id,function(n){if(n&&n>x.ord)x.ord=n;pushAnn(MSG.partApply(sg,x));
   save();render();
-  celebrateSheet(dn(x),(x.ord===1?"첫 연주!":x.ord+"번째 연주!")+" 「"+sg.title+"」 "+rt+"로 합류를 신청했어요.","확정되면 보드에 이름이 크게 소개되고, 단체방에도 공지됩니다.",L("저는 "+fmtDT(S.sched.event)+" 워십플러스에서 「"+sg.title+"」 "+rt+"로 함께합니다! 함께 예배해요 🙌","I will be joining the Worship + ("+fmtDT(S.sched.event)+") for \""+sg.title+"\" ("+rt+"). Come worship with us! 🙌"));
+  celebrateSheet(dn(x),(x.ord===1?"첫 연주!":x.ord+"번째 연주!")+" 「"+sg.title+"」 "+rt+"로 합류를 신청했어요.","확정되면 보드에 이름이 크게 소개되고, 단체방에도 공지됩니다.",L("저는 "+fmtDT(S.sched.event)+" 워십플러스에서 「"+sg.title+"」 "+rt+"로 함께합니다! 함께 예배해요 🙌","I will be joining the Worship + ("+fmtDT(S.sched.event)+") for \""+sg.title+"\" ("+rt+"). Come worship with us! 🙌"));});
 }
 function submitBand(kind,ref){
   var err=$("x-err"),bname=$("b-name").value.trim();
@@ -1745,20 +1782,22 @@ function submitBand(kind,ref){
   var m=readBandMembers();if(m.error){err.textContent=m.error;return}
   var o=readId(true);if(o.error){err.textContent=o.error;return}
   if(perfCount(o.phone)>=2){err.textContent=cyPer()+"에 연주 신청은 최대 2건까지입니다.";return}
+  var ann=function(){};
   var band={name:bname,org:o.org,hideOrg:o.hideOrg,rep:o.name,phone:o.phone,note:$("b-note").value.trim(),members:m.list,status:"pending",refId:rid("b"),ts:Date.now()};
   if(kind==="w"){
     var w=S.prog.worship.find(function(x){return x.id===ref});
     if(!w||w.status!=="house"){err.textContent="이미 다른 팀이 신청한 곡입니다.";return}
-    w.band=band;w.status="pending";band.ord=ordinalOf(band.refId);pushAnn(MSG.worshipApply(w));
+    w.band=band;w.status="pending";band.ord=ordinalOf(band.refId);ann=function(){pushAnn(MSG.worshipApply(w))};
   }else{
     var sg=allSongById(ref);
     if(!sg||bandActive(sg)){err.textContent="이미 다른 밴드가 신청한 곡입니다.";return}
     if(phaseId()==="live"&&actSigs(sg).length){err.textContent="이미 개인 신청이 있는 곡은 당일에는 밴드로 바꿀 수 없습니다.";return}
     if(phaseId()!=="live")bumpIndividuals(sg,bname);
-    sg.band=band;band.ord=ordinalOf(band.refId);pushAnn(MSG.bandApply(sg));
+    sg.band=band;band.ord=ordinalOf(band.refId);ann=function(){pushAnn(MSG.bandApply(sg))};
   }
+  remoteOrd(o.phone,band.refId,function(n){if(n&&n>band.ord)band.ord=n;ann();
   save();render();
-  celebrateSheet(bname,(kind==="w"?"여는 찬양":"+찬양잼")+" 무대에 도전합니다.","확정되면 팀과 멤버가 보드에 크게 소개되고, 단체방에도 공지됩니다.",L("우리 팀 "+bname+"이(가) "+fmtDT(S.sched.event)+" 워십플러스에 함께합니다! 함께 예배해요 🙌","Our team "+bname+" will be at the Worship + ("+fmtDT(S.sched.event)+"). Come worship with us! 🙌"));
+  celebrateSheet(bname,(kind==="w"?"여는 찬양":"+찬양잼")+" 무대에 도전합니다.","확정되면 팀과 멤버가 보드에 크게 소개되고, 단체방에도 공지됩니다.",L("우리 팀 "+bname+"이(가) "+fmtDT(S.sched.event)+" 워십플러스에 함께합니다! 함께 예배해요 🙌","Our team "+bname+" will be at the Worship + ("+fmtDT(S.sched.event)+"). Come worship with us! 🙌"));});
 }
 function submitPrayer(){
   var err=$("x-err"),text=$("x-text").value.trim();
