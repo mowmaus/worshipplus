@@ -177,16 +177,21 @@ function romOrg(s){
 }
 function romSong(s){return s.replace(/[가-힣]+/g,function(h){return sylls(h,true)}).split(/(\s+)/).map(function(w){return /^\s+$/.test(w)?w:cap(w)}).join("")}
 function romBook(s){var m=/^(\S+)\s*(.*)$/.exec(s);return m&&BOOKS[m[1]]?BOOKS[m[1]]+" "+m[2]:s}
+var TRC={};try{TRC=JSON.parse(localStorage.getItem("wp-trc")||"{}")||{}}catch(e){}
+var ALT={};
+function hasHg(x){return /[가-힣]/.test(x)}
+function altOf(p){var a=ALT[p];return a&&!hasHg(a)?a:null}
+function KN(s){s=String(s==null?"":s);return s.split(" · ").map(function(p){var a=ALT[p];return a&&hasHg(a)&&!hasHg(p)?a:p}).join(" · ")}
 function rom0(s,kind,useO){
   s=String(s==null?"":s);if(!/[가-힣]/.test(s))return s;
   if(useO&&OVR[s])return OVR[s];
-  if(kind==="n")return s.split(" · ").map(function(p,i){return (useO&&OVR[p])||(i?romOrg(p):romName(p))}).join(" · ");
+  if(kind==="n")return s.split(" · ").map(function(p,i){return (useO&&OVR[p])||(i?romOrg(p):(altOf(p)||romName(p)))}).join(" · ");
   if(kind==="o")return romOrg(s);
   if(kind==="b")return romBook(s);
   if(kind==="x")return s;
-  return romSong(s);
+  var d=TRC["ko:"+s];return romSong(s)+(d&&!hasHg(d)?" ("+d+")":"");
 }
-function ROM(s,kind){return EN?rom0(s,kind,true):String(s==null?"":s)}
+function ROM(s,kind){return EN?rom0(s,kind,true):(kind==="n"?KN(s):String(s==null?"":s))}
 /* 화면 번역: UI 문구는 사전으로, 이름·곡은 로마자로 */
 function localize(root){
   if(!EN)return;
@@ -222,8 +227,21 @@ function load(key,done){
   fetch(API+"?action=export&token="+encodeURIComponent(TOKEN)+"&key="+encodeURIComponent(key))
     .then(function(r){return r.json()}).then(function(j){
       if(!j||!j.ok){done(j&&j.error==="admin"?T("관리 키가 맞지 않습니다."):(j&&j.error==="token"?T("TOKEN이 서버와 다릅니다."):T("불러오지 못했습니다.")));return}
-      R=j.rows||[];done("")
+      R=j.rows||[];buildAlt();done("")
     }).catch(function(){done(T("서버에 연결하지 못했습니다. 웹 앱 주소(API)와 배포 상태를 확인해 주세요."))});
+}
+function buildAlt(){ALT={};R.forEach(function(r){var a=ex(r).alt;if(a&&r.name)ALT[r.name]=a})}
+var trKick=false;
+function songTr(){
+  if(!EN||demo||trKick)return;
+  var seen={},todo=[];R.forEach(function(r){var t=r.song;if(t&&/^(song|perf|band)$/.test(r.type)&&hasHg(t)&&!seen[t]&&TRC["ko:"+t]==null){seen[t]=1;todo.push(t)}});
+  todo=todo.slice(0,12);if(!todo.length)return;
+  trKick=true;var left=todo.length,got=false;
+  todo.forEach(function(t){
+    fetch(API+"?action=tr&token="+encodeURIComponent(TOKEN)+"&from=ko&q="+encodeURIComponent(t)).then(function(r){return r.json()}).then(function(j){
+      if(j&&j.ok&&j.t&&!hasHg(j.t)){TRC["ko:"+t]=j.t;got=true}else TRC["ko:"+t]=""
+    }).catch(function(){TRC["ko:"+t]=""}).then(function(){if(--left===0){trKick=false;if(got){try{localStorage.setItem("wp-trc",JSON.stringify(TRC))}catch(e){}render()}else songTr()}})
+  });
 }
 function start(){
   $("gate").hidden=true;$("app").hidden=false;
@@ -233,7 +251,7 @@ function start(){
   if(arr.length)$("yr").value=arr[0];
   $("tabs").innerHTML=TABS().map(function(t){return '<button role="tab" data-t="'+t[0]+'" aria-selected="'+(t[0]===tab)+'">'+t[1]+'</button>'}).join("");
   localize($("tabs"));localize($("yr"));
-  render();
+  render();songTr();
 }
 function rows(){var y=+$("yr").value;return R.filter(function(r){return !y||yearOf(r)===y})}
 function q(){return $("q").value.trim().toLowerCase()}
@@ -250,7 +268,7 @@ function table(id,cols,list,o){
   var data=sortRows(id,list.filter(hit),cols),s=sortBy[id];
   var h='<div class="tools"><span class="count" style="margin-right:auto">'+data.length+'개 기록'+(data.length!==list.length?' (전체 '+list.length+')':'')+'</span><button class="sec" data-csv="'+id+'">CSV 내려받기</button></div>';
   h+='<div class="wrap" style="max-height:'+(o.h||560)+'px"><table><thead><tr>'+cols.map(function(c){var on=s&&s.k===c.k;return '<th class="'+(c.num?"n":"")+'" data-sort="'+id+'" data-k="'+c.k+'">'+esc(c.l)+(on?' <span class="ar">'+(s.d>0?"▲":"▼")+'</span>':'')+'</th>'}).join("")+'</tr></thead><tbody>'+
-   (data.length?data.slice(0,o.max||500).map(function(r){return '<tr>'+cols.map(function(c){var v=r[c.k];if(c.tr)v=D(v);return '<td class="'+(c.num?"n":"")+(c.tr||c.ui?" ui":"")+'"'+(c.r?' data-r="'+c.r+'"':'')+'>'+(c.html?(c.f?c.f(v,r):v):esc(c.f?c.f(v,r):v))+'</td>'}).join("")+'</tr>'}).join(""):'<tr><td colspan="'+cols.length+'" class="meta">해당하는 기록이 없습니다.</td></tr>')+
+   (data.length?data.slice(0,o.max||500).map(function(r){return '<tr>'+cols.map(function(c){var v=r[c.k];if(c.tr)v=D(v);if(c.r==="n"&&!EN)v=KN(v);return '<td class="'+(c.num?"n":"")+(c.tr||c.ui?" ui":"")+'"'+(c.r?' data-r="'+c.r+'"':'')+'>'+(c.html?(c.f?c.f(v,r):v):esc(c.f?c.f(v,r):v))+'</td>'}).join("")+'</tr>'}).join(""):'<tr><td colspan="'+cols.length+'" class="meta">해당하는 기록이 없습니다.</td></tr>')+
    '</tbody></table></div>';
   TBL[id]={cols:cols,data:data};
   return h;
@@ -264,6 +282,7 @@ function csv(id){
 }
 function bars(items,fmt,kind){
   var mx=Math.max.apply(null,items.map(function(x){return x[1]}).concat([1]));
+  if(!EN&&kind==="n")items=items.map(function(x){return [KN(x[0]),x[1]]});
   return items.length?items.map(function(x){return '<div class="hbar"><span data-r="'+(kind||"s")+'" title="'+esc(x[0])+'">'+esc(x[0])+'</span><i style="width:'+Math.max(2,x[1]/mx*100)+'%"></i><span style="text-align:right">'+(fmt?fmt(x[1]):x[1])+'</span></div>'}).join(""):'<p class="meta">기록이 없습니다.</p>';
 }
 function stat(n,l,k){return '<div class="stat"><b'+(k?' data-r="'+k+'"':"")+'>'+n+'</b><span>'+esc(l)+'</span></div>'}

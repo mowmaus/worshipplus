@@ -142,6 +142,21 @@ function doGet(e) {
     return out_({ ok: true, songs: songs });
   }
 
+  if (q.action === 'tr') { // 번역 초안 (한→영, 영→한). 이름·곡명용, 개인정보 없음. 길이·횟수 제한.
+    var txt = String(q.q || '').trim().slice(0, 120), from = q.from === 'en' ? 'en' : 'ko', to = from === 'en' ? 'ko' : 'en';
+    if (!txt) return out_({ ok: true, t: '' });
+    var cache = CacheService.getScriptCache(), ck = 'tr:' + from + ':' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, txt));
+    var hit = cache.get(ck);
+    if (hit !== null) return out_({ ok: true, t: hit, cached: true });
+    var hr = 'trn:' + Math.floor(Date.now() / 3600000), used = +(cache.get(hr) || 0);
+    if (used >= 300) return out_({ ok: false, error: 'busy' });
+    cache.put(hr, String(used + 1), 3700);
+    var tr = '';
+    try { tr = LanguageApp.translate(txt, from, to); } catch (err) { return out_({ ok: false, error: 'translate' }); }
+    cache.put(ck, tr, 21600);
+    return out_({ ok: true, t: tr });
+  }
+
   if (q.action === 'export') { // 운영진 전용: 전화번호 포함 전체
     if (q.key !== ADMIN_KEY) return out_({ ok: false, error: 'admin' });
     var rows = readAll_().map(function (r) {

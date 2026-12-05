@@ -653,8 +653,13 @@ function romName(s){
   return (title?title+" ":"")+out;
 }
 
+function romSong(s){return s.replace(/[가-힣]+/g,function(h){return sylls(h,true)}).split(/(\s+)/).map(function(w){return /^\s+$/.test(w)?w:cap(w)}).join("")}
 var NAME_FIX={"김성규":"Song Kyu Kim"};
-function rn(n){n=String(n==null?"":n);var m=/^(김성규)(\s*(목사|전도사|장로|집사|권사|선교사))?$/.exec(n.trim());if(S.lang==="en"&&m)return (m[3]?TITLES[m[3]]+" ":"")+NAME_FIX[m[1]];return S.lang==="en"&&/[가-힣]/.test(n)?romName(n):n}
+function enName(n){var m=/^(김성규)(\s*(목사|전도사|장로|집사|권사|선교사))?$/.exec(String(n).trim());if(m)return (m[3]?TITLES[m[3]]+" ":"")+NAME_FIX[m[1]];return romName(n)}
+function hasHg(x){return /[가-힣]/.test(x)}
+function rn(n){n=String(n==null?"":n);var al=S.alts&&S.alts[n];
+  if(S.lang==="en"){if(!hasHg(n))return n;if(al&&!hasHg(al))return al;return enName(n)}
+  if(al&&hasHg(al)&&!hasHg(n))return al;return n}
 function initial(n){var t=rn(String(n||"?").trim()).split(/\s+/);return (t[t.length-1]||"?").charAt(0).toUpperCase()||"?"}
 function partLabel(p){return p==="기타 악기"?"그 외 악기":p}
 function roleTitle(r,other){return (r==="기타 악기"&&other)?other:(PART_TITLE[r]||r)}
@@ -1534,6 +1539,39 @@ EN_BDW=["당일", "신디사이저", "싱어", "카메라", "자막", "회계", 
   function escRx(x){return x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}
   EN_BD=EN_BDW.map(function(w){return [new RegExp("(^|[^가-힣])"+escRx(w)+"(?![가-힣])","g"),EN_EX[w]]}).filter(function(x){return x[1]});
 })();
+/* 번역 초안 (서버 LanguageApp) · 이름 자동 입력 · 곡명 */
+var TRC={};try{TRC=JSON.parse(localStorage.getItem("wp-trc")||"{}")||{}}catch(e){}
+function trcSave(){try{localStorage.setItem("wp-trc",JSON.stringify(TRC))}catch(e){}}
+function trServer(txt,from,cb){
+  var key=from+":"+txt;if(TRC[key]!=null){cb(TRC[key]);return}
+  if(!LOG_URL){cb("");return}
+  fetch(LOG_URL+"?action=tr&token="+encodeURIComponent(LOG_TOKEN)+"&from="+from+"&q="+encodeURIComponent(txt)).then(function(r){return r.json()}).then(function(j){
+    if(j&&j.ok&&j.t&&(from==="en"||!hasHg(j.t))){TRC[key]=j.t;trcSave();cb(j.t)}else cb("")}).catch(function(){cb("")});
+}
+var altTimer=0;
+function altSuggest(){
+  var n=$("i-name"),a=$("i-alt");if(!n||!a||a.dataset.dirty==="1")return;
+  var v=n.value.trim();
+  if(!v){a.value="";return}
+  if(hasHg(v)){a.value=enName(v);return}
+  if(/[A-Za-z]/.test(v)){var want=v;trServer(v,"en",function(t){if(t&&n.value.trim()===want&&a.dataset.dirty!=="1")a.value=t})}
+}
+document.addEventListener("input",function(e){
+  var t=e.target;if(!t||!t.id)return;
+  if(t.id==="i-alt"){t.dataset.dirty=t.value.trim()?"1":"0";return}
+  if(t.id==="i-name"){clearTimeout(altTimer);altTimer=setTimeout(altSuggest,350)}
+});
+var SONGMAP={};
+function songTitles(){var a=[];try{S.prog.worship.forEach(function(w){if(w.title)a.push(w.title)});S.prog.all.songs.forEach(function(g){if(g.title)a.push(g.title)})}catch(e){}return a.filter(function(t,i){return hasHg(t)&&a.indexOf(t)===i})}
+function buildSongMap(){SONGMAP={};if(S.lang!=="en")return;songTitles().forEach(function(t){var dr=TRC["ko:"+t];SONGMAP[t]=romSong(t)+(dr?" ("+dr+")":"")})}
+var songKick=false;
+function songTrKick(){
+  if(S.lang!=="en"||songKick||!LOG_URL)return;
+  var todo=songTitles().filter(function(t){return TRC["ko:"+t]==null}).slice(0,10);
+  if(!todo.length)return;
+  songKick=true;var left=todo.length,got=false;
+  todo.forEach(function(t){trServer(t,"ko",function(r){if(r)got=true;if(!r)TRC["ko:"+t]="";if(--left===0){songKick=false;if(got)render()}})});
+}
 function trEn(s){var l=S.lang;S.lang="en";var r=trText(s);S.lang=l;return r}
 function hasKo(s){return /[가-힣]/.test(s)}
 function trText(s){
@@ -1543,6 +1581,7 @@ function trText(s){
   if(s.indexOf("일정을 "+f0.shiftKo)>-1)s=s.split("일정을 "+f0.shiftKo).join("일정을 ⟦S⟧");
   [[f0.nextKo,"⟦N⟧"],[f0.thisKo,"⟦T⟧"]].forEach(function(q){if(s.indexOf(q[0])>-1)s=s.split(q[0]).join(q[1])});
   [f0.perKo+"에 연주 신청",f0.perKo+"를 시작하며"].forEach(function(q){if(s.indexOf(q)>-1)s=s.split(q).join("⟦P⟧"+q.slice(f0.perKo.length))});
+  Object.keys(SONGMAP).forEach(function(t){if(s.indexOf(t)>-1)s=s.split(t).join(SONGMAP[t])});
   var k0=s.trim();
   if(Object.prototype.hasOwnProperty.call(EN_EX,k0)){var r0=s.replace(k0,EN_EX[k0]);if(r0.indexOf("⟦")>-1){var TK0=CY_EN_TOK();r0=r0.replace(/⟦([TNPS])⟧/g,function(m,k){return TK0[k]})}return r0}
   var r=s,i,j;
@@ -1578,7 +1617,7 @@ function render(){
   renderNav();
   document.documentElement.lang=S.lang==="en"?"en":"ko";
   document.title=S.lang==="en"?"Worship + App (draft)":"워십플러스 앱 시안";
-  trDOM($("app"));trDOM($("nav"));
+  buildSongMap();trDOM($("app"));trDOM($("nav"));songTrKick();
 }
 
 /* ===== 구글 시트 기록 (Apps Script) ===== */
@@ -1595,7 +1634,7 @@ function remoteOrd(phone,id,cb){
 }
 function remoteItems(){
   var a=[],ev=(S.sched&&S.sched.event)||"";
-  function it(id,type,p,name,org,song,role,st,ord,extra){if(id&&digits(p)&&!/^61400000\d{3}$/.test(digits(p)))a.push({id:id,type:type,phone:digits(p),name:name,org:org||"",song:song||"",role:role||"",status:st,ord:ord||"",event:ev,extra:extra||""})}
+  function it(id,type,p,name,org,song,role,st,ord,extra){var al=S.alts&&S.alts[name];if(al){var ex0={};try{ex0=extra?JSON.parse(extra):{}}catch(e){}ex0.alt=al;extra=JSON.stringify(ex0)}if(id&&digits(p)&&!/^61400000\d{3}$/.test(digits(p)))a.push({id:id,type:type,phone:digits(p),name:name,org:org||"",song:song||"",role:role||"",status:st,ord:ord||"",event:ev,extra:extra||""})}
   S.prog.worship.forEach(function(w){var b=w.band;if(b)it(b.refId,"band",b.phone,b.rep,b.org,w.title,"여는 찬양 밴드",b.status,b.ord)});
   S.prog.all.songs.forEach(function(sg){
     var b=sg.band;if(b)it(b.refId,"band",b.phone,b.rep,b.org,sg.title,"+찬양잼 밴드",b.status,b.ord);
@@ -1804,6 +1843,7 @@ function policyBox(){
 }
 function idBlock(needCode){
   var h='<label for="i-name">이름 <small>(실명)</small></label><input type="text" id="i-name" autocomplete="name">';
+  h+='<label for="i-alt">'+L("영문 · 한글 이름 <small>(자동으로 채워집니다. 고칠 수 있어요)</small>","Name in the other language <small>(auto-filled, you can edit it)</small>")+'</label><input type="text" id="i-alt" autocomplete="off" placeholder="'+L("한글로 쓰면 영어가, 영어로 쓰면 한글이 나옵니다","Type in Korean to get English, or in English to get Korean")+'">';
   h+='<label for="i-alias">보드에 표시할 이름 <small>(선택, 가명 가능)</small></label><input type="text" id="i-alias" placeholder="비워 두면 실명이 표시됩니다" autocomplete="off">';
   h+='<label class="check" for="i-hide"><input type="checkbox" id="i-hide"><span>소속 교회·단체도 보드에서 숨깁니다.</span></label><p class="meta" style="margin:6px 0 0">이 페이지는 누구나 볼 수 있습니다. 와츠앱 단체방 공지에는 실명이 소개되고, 연락처는 운영진만 봅니다.</p>';
   h+='<label for="i-org">소속 교회·단체 <small>(없으면 추천해 준 분의 이름)</small></label><input type="text" id="i-org" placeholder="예: 모음교회 청년부">';
@@ -1812,7 +1852,7 @@ function idBlock(needCode){
   return h+policyBox();
 }
 function readId(needCode){
-  var o={name:$("i-name").value.trim(),alias:$("i-alias").value.trim(),hideOrg:$("i-hide").checked,org:$("i-org").value.trim(),phone:$("i-phone").value.trim(),error:""};
+  var o={name:$("i-name").value.trim(),nameAlt:$("i-alt")?$("i-alt").value.trim():"",alias:$("i-alias").value.trim(),hideOrg:$("i-hide").checked,org:$("i-org").value.trim(),phone:$("i-phone").value.trim(),error:""};
   if(!o.name)o.error="이름을 입력해 주세요.";
   else if(!o.org)o.error="소속 교회·단체를 입력해 주세요. 없으면 추천해 준 분의 이름을 적어 주세요.";
   else if(!validPhone(o.phone))o.error="와츠앱 번호를 국가번호와 함께 정확히 입력해 주세요.";
@@ -1820,6 +1860,7 @@ function readId(needCode){
   else if((S.noshow[digits(o.phone)]||0)>=2)o.error="불참 기록이 쌓여 지금은 신청할 수 없습니다. 운영진에게 문의해 주세요.";
   else if(!$("p-group").checked)o.error="단체방 가입을 확인해 주세요.";
   else if(!$("p-agree").checked)o.error="정책에 동의해 주세요.";
+  if(!o.error&&o.nameAlt&&o.nameAlt!==o.name){if(!S.alts)S.alts={};S.alts[o.name]=o.nameAlt}
   return o;
 }
 function perfCount(phone){
