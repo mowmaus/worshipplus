@@ -59,7 +59,10 @@ HLE.form=function(h,ld){const B=h.bars.map((b,i)=>({...b,l:ld?ld[i]||0:1})).filt
  return G.map((g,i)=>({type:T[i],c:g.c,a:g.a,bars:g.L,rep:1,chords:B.slice(g.a,g.a+g.L).map((b,k)=>{const p=k?B[g.a+k-1].ch.at(-1).t:'';return b.ch.length===1&&b.ch[0].t===p?[]:b.ch.map(c=>c.t)}),dyn:mx>mn?Math.round(25+75*(g.l-mn)/(mx-mn)):50,star:false,img:'',say:'',solo:''}))};
 /* 저장된 음 수치(feat)만으로 다시 읽는다. 엔진이 나아지면 예전에 들은 곡도 소리 없이 다시 읽을 수 있다 */
 HLE.reread=function(r){const F=r.feat,m=r.m,ph=r.ph||0,n=F.length/24|0,C=[],D=[];for(let i=0;i<n;i++){C.push([...F.slice(i*24,i*24+12)].map(z=>parseInt(z,36)/35));D.push([...F.slice(i*24+12,i*24+24)].map(z=>parseInt(z,36)/35))}if(n<8)return null;
- const loc=C.map((_,i)=>{const s=new Array(12).fill(0);for(let j=Math.max(0,i-32);j<Math.min(n,i+33);j++)for(let k=0;k<12;k++)s[k]+=C[j][k];return keyOf(s)}),E=C.map((c,i)=>score(c,D[i],1,1,loc[i])),B=Array.from({length:n+1},(_,i)=>i),{bars,G}=track(E,C,D,B,loc,m,ph,1),ld=[...(r.ld||'')].map(z=>parseInt(z,36)/35);
+ const loc=C.map((_,i)=>{const s=new Array(12).fill(0);for(let j=Math.max(0,i-32);j<Math.min(n,i+33);j++)for(let k=0;k<12;k++)s[k]+=C[j][k];return keyOf(s)}),E=C.map((c,i)=>score(c,D[i],1,1,loc[i])),B=Array.from({length:n+1},(_,i)=>i),{bars,G}=track(E,C,D,B,loc,m,ph,1);
+ /* 되풀이를 쓰지 않은 읽기와 많이 쓴 읽기까지 세 읽기가 같아야 '확인할 곳'에서 뺀다. 여유(conf)는 맞고 틀림을 가려내지 못했다 */
+ const sp=b=>{const o=[];b.forEach(x=>x.ch.forEach(c=>{for(let k=0;k<c.beats;k++)o.push(c.r*2+(c.q[0]==='m'?1:0))}));return o},alt=[0,3].map(la=>sp(track(E,C,D,B,loc,m,ph,1,{la}).bars));{let i=0;bars.forEach(b=>b.ch.forEach(c=>{const me=c.r*2+(c.q[0]==='m'?1:0);let bad=0;for(let k=0;k<c.beats;k++,i++)if(alt.some(a=>a[i]!==me))bad++;c.sure=bad*2<c.beats}))}
+ const ld=[...(r.ld||'')].map(z=>parseInt(z,36)/35);
  return{bars,meter:m,key:(flat(G)?FL:SH)[G[1]]+(G[2]==='m'?'m':''),form:HLE.form({bars,meter:m},ld)}};
   /* ---------- 악보와 음원 맞추기 ----------
      음원의 마디마다 악보의 어느 마디를 연주하는지 찾는다. 악보에 없는 곳은 -1.
